@@ -100,7 +100,7 @@ jobs:
       - name: Execute one group on a dedicated runner
         run: |
           mkdir -p fleet-results
-          docker compose run --build --rm -T -e "FLEET_RUNNER=$(hostname)" -v "$PWD/fleet-results:/project/fleet-results" runner node fleet.mjs group "$FLEET_GROUP"
+          docker compose run --build --rm -T -e "FLEET_RUNNER=$(hostname)" -e "FLEET_JOB=$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:$FLEET_GROUP" -v "$PWD/fleet-results:/project/fleet-results" runner node fleet.mjs group "$FLEET_GROUP"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -138,7 +138,7 @@ jobs:
           path: collected
           merge-multiple: true
       - shell: bash
-        run: node fleet.mjs merge collected | tee -a "$GITHUB_STEP_SUMMARY"
+        run: FLEET_JOB_PREFIX="$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" node fleet.mjs merge collected | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: verified-fleet-report
