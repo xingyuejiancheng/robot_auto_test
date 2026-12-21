@@ -1,0 +1,20 @@
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-t", "health", "-m", "ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  runner:
+    build: .
+    environment:
+      MQTT_HOST: broker
+      SOURCE_REVISION: ${SOURCE_REVISION:-}
+    depends_on:
+      broker:
+        condition: service_healthy
+    volumes:
+      - ./results:/project/results

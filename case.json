@@ -1,0 +1,6 @@
+{
+  "id": "start-task",
+  "request": {"command": "start", "route": "demo-loop"},
+  "expected": {"command": "start", "status": "accepted"},
+  "timeoutMs": 15000
+}

@@ -1,0 +1,30 @@
+name: Verify scenario regression
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_REVISION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node run.mjs demo
+      - run: docker compose up -d --wait broker
+      - name: Run and verify real transports
+        shell: bash
+        run: |
+          set -o pipefail
+          docker compose build runner
+          result=$(docker compose run --rm -T runner | tail -n 1)
+          node verify-report.mjs "results/${result##*/}" transport
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-results
+          path: results/
+      - run: docker compose down
+        if: always()

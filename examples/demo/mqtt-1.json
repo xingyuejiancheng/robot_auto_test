@@ -1,0 +1,68 @@
+{
+  "transport": "mqtt",
+  "slot": 1,
+  "namespace": "run_254a8da7a6b54b06bb7fa982a9a0c73f_1",
+  "rosDomainId": null,
+  "request": {
+    "command": "start",
+    "route": "demo-loop",
+    "requestId": "df0a57e9-1dfa-4a78-95ac-c458c2c75fbf"
+  },
+  "response": {
+    "requestId": "df0a57e9-1dfa-4a78-95ac-c458c2c75fbf",
+    "command": "start",
+    "status": "accepted"
+  },
+  "timedOut": false,
+  "exit": {
+    "code": 0,
+    "signal": null
+  },
+  "checks": [
+    {
+      "field": "command",
+      "expected": "start",
+      "actual": "start",
+      "passed": true
+    },
+    {
+      "field": "status",
+      "expected": "accepted",
+      "actual": "accepted",
+      "passed": true
+    },
+    {
+      "field": "requestId",
+      "expected": "df0a57e9-1dfa-4a78-95ac-c458c2c75fbf",
+      "actual": "df0a57e9-1dfa-4a78-95ac-c458c2c75fbf",
+      "passed": true
+    }
+  ],
+  "startedAt": "2026-12-21T08:55:57.510Z",
+  "finishedAt": "2026-12-21T08:55:57.837Z",
+  "durationMs": 327,
+  "passed": true,
+  "events": [
+    {
+      "type": "sent",
+      "transport": "mqtt",
+      "payload": {
+        "command": "start",
+        "route": "demo-loop",
+        "requestId": "df0a57e9-1dfa-4a78-95ac-c458c2c75fbf"
+      },
+      "elapsedMs": 214
+    },
+    {
+      "type": "received",
+      "transport": "mqtt",
+      "payload": {
+        "requestId": "df0a57e9-1dfa-4a78-95ac-c458c2c75fbf",
+        "command": "start",
+        "status": "accepted"
+      },
+      "elapsedMs": 316
+    }
+  ],
+  "stderr": ""
+}
