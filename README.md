@@ -32,7 +32,18 @@ node fleet.mjs group station-mqtt demo
 node fleet.mjs merge fleet-results demo
 ```
 
-## 真实传输验证
+## 完整回归实测
+
+[GitHub Actions 第 7 次运行](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50777050234) 的真实传输汇总通过。被测提交为 `52e8cb18d5ce`，资产目录索引 SHA-256 为 `50221bfeaee2a9c0079d3e3432763302866fd4115a0bb2f853d1aa8ed627fd46`。
+
+| 车型资产 | 矩阵作业 | 环境启动 | 通过用例 |
+| --- | --- | ---: | --- |
+| Trailbot 2.0 | mobile-ros · ROS 2 Jazzy | 1 | 启动接受、未知路径拒绝 |
+| Dockbot 1.1 | station-mqtt · MQTT/Mosquitto | 1 | 启动接受、未知路径拒绝 |
+
+汇总结果为 **2 个矩阵作业、2 次环境启动、4 条通过用例**。组报告包含资产包路径和摘要、运行和作业标识、环境会话、请求与回执。完整报告见 [verified-fleet-report](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50777050234/artifacts/17427239030)。两个作业报告了相同主机名。此结果验证独立矩阵作业间的分发与归集，物理主机身份未作证明。
+
+## 单 runner 四路传输验证
 
 [GitHub Actions 第 3 次运行](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50774522074) 通过，验证提交为 `8d15f7a6f71e`。
 
