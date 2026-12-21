@@ -7,4 +7,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-venv ro
 ENV PATH="/opt/fixture/bin:${PATH}"
 WORKDIR /project
 COPY run.mjs fixture.mjs transport.py case.json ./
+COPY fleet.mjs fleet-fixture.mjs ./
+COPY assets/ ./assets/
 CMD ["node", "run.mjs", "transport"]

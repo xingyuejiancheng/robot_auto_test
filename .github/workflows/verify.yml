@@ -41,3 +41,105 @@ jobs:
           path: results/
       - run: docker compose down
         if: always() && hashFiles('compose.yaml') != ''
+
+  plan:
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_REVISION: ${{ github.sha }}
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Fetch and verify source revision
+        shell: bash
+        env:
+          CHECKOUT_TOKEN: ${{ github.token }}
+        run: |
+          format=sha1
+          if [ "${#SOURCE_REVISION}" -eq 64 ]; then format=sha256; fi
+          git init --object-format="$format"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth=$(printf 'x-access-token:%s' "$CHECKOUT_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: plan
+        run: echo "matrix=$(node fleet.mjs plan)" >> "$GITHUB_OUTPUT"
+
+  group:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      SOURCE_REVISION: ${{ github.sha }}
+      FLEET_GROUP: ${{ matrix.group }}
+    steps:
+      - name: Fetch and verify source revision
+        shell: bash
+        env:
+          CHECKOUT_TOKEN: ${{ github.token }}
+        run: |
+          format=sha1
+          if [ "${#SOURCE_REVISION}" -eq 64 ]; then format=sha256; fi
+          git init --object-format="$format"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth=$(printf 'x-access-token:%s' "$CHECKOUT_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: docker compose up -d --wait broker
+      - name: Execute one group on a dedicated runner
+        run: |
+          mkdir -p fleet-results
+          docker compose run --build --rm -T -e "FLEET_RUNNER=$(hostname)" -v "$PWD/fleet-results:/project/fleet-results" runner node fleet.mjs group "$FLEET_GROUP"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fleet-${{ matrix.group }}
+          path: fleet-results/*.json
+      - run: docker compose down
+        if: always() && hashFiles('compose.yaml') != ''
+
+  fleet-summary:
+    needs: group
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_REVISION: ${{ github.sha }}
+    steps:
+      - name: Fetch and verify source revision
+        shell: bash
+        env:
+          CHECKOUT_TOKEN: ${{ github.token }}
+        run: |
+          format=sha1
+          if [ "${#SOURCE_REVISION}" -eq 64 ]; then format=sha256; fi
+          git init --object-format="$format"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth=$(printf 'x-access-token:%s' "$CHECKOUT_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fleet-*
+          path: collected
+          merge-multiple: true
+      - shell: bash
+        run: node fleet.mjs merge collected | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-fleet-report
+          path: collected/

@@ -6,17 +6,31 @@
 
 本项目探索一种面向机器人回归的执行架构。场景定义描述需要验证的行为，运行器负责环境与任务编排，传输适配器负责与设备通信，证据层记录执行条件和结果。这样可以在加入车型、接口或环境时复用验证逻辑，并保留对执行来源的核查能力。
 
+[现有框架调研与设计取舍](RESEARCH.md)
+
 ```mermaid
 flowchart LR
-  A[场景定义] --> B[运行器与并行槽位]
-  B --> C[ROS 2 适配器]
-  B --> D[MQTT 适配器]
-  C --> E[合成 ROS 2 设备]
-  D --> F[合成 MQTT 设备]
-  B --> G[断言与运行证据]
+  P[发布回归计划] --> A[按车型和版本解析资产包]
+  A --> M[Actions 矩阵调度]
+  M --> R[Runner A: Trailbot ROS 2 会话]
+  M --> Q[Runner B: Dockbot MQTT 会话]
+  R --> RC[接受与拒绝用例]
+  Q --> QC[接受与拒绝用例]
+  RC --> E[组报告与运行证据]
+  QC --> E
+  E --> S[校验版本、环境和证据并汇总]
 ```
 
-首版走通单台 CI runner 上的四路执行。多车型版本化资产包、仿真环境分组复用和跨机器调度属于体系设计的后续范围。
+发布计划选择 Trailbot 2.0 与 Dockbot 1.1。其他版本包可独立维护。每组启动一次消息级设备仿真会话，顺序执行成功和拒绝用例。工作流把两个组分配给独立的 GitHub-hosted runner，再在汇总作业核对源码提交、资产包摘要、会话和用例结果。
+
+在本地可用模拟传输核对计划和汇总格式：
+
+```sh
+node fleet.mjs plan
+node fleet.mjs group mobile-ros demo
+node fleet.mjs group station-mqtt demo
+node fleet.mjs merge fleet-results demo
+```
 
 ## 真实传输验证
 

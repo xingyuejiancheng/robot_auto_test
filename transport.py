@@ -19,7 +19,7 @@ def reply(request):
     }
 
 
-def ros2(namespace, request):
+def ros2(namespace, requests):
     import rclpy
     from std_msgs.msg import String
 
@@ -48,21 +48,24 @@ def ros2(namespace, request):
                 raise TimeoutError("ROS 2 discovery did not complete")
             rclpy.spin_once(tester, timeout_sec=0.05)
             rclpy.spin_once(device, timeout_sec=0.05)
-        command.publish(message(request))
-        emit("sent", request)
-        while not received:
-            if monotonic() >= deadline:
-                raise TimeoutError("ROS 2 reply did not arrive")
-            rclpy.spin_once(device, timeout_sec=0.05)
-            rclpy.spin_once(tester, timeout_sec=0.05)
-        emit("received", received[0])
+        emit("environment_ready", {"transport": "ros2"})
+        for request in requests:
+            command.publish(message(request))
+            emit("sent", request)
+            deadline = monotonic() + 12
+            while not received:
+                if monotonic() >= deadline:
+                    raise TimeoutError("ROS 2 reply did not arrive")
+                rclpy.spin_once(device, timeout_sec=0.05)
+                rclpy.spin_once(tester, timeout_sec=0.05)
+            emit("received", received.pop(0))
     finally:
         device.destroy_node()
         tester.destroy_node()
         rclpy.shutdown()
 
 
-def mqtt(namespace, request):
+def mqtt(namespace, requests):
     from paho.mqtt import client
 
     host = os.environ.get("MQTT_HOST", "localhost")
@@ -91,9 +94,11 @@ def mqtt(namespace, request):
         for _ in range(2):
             if not subscriptions.get(timeout=5):
                 raise RuntimeError("MQTT subscription rejected")
-        tester.publish(command, json.dumps(request), qos=1)
-        emit("sent", request)
-        emit("received", received.get(timeout=5))
+        emit("environment_ready", {"transport": "mqtt"})
+        for request in requests:
+            tester.publish(command, json.dumps(request), qos=1)
+            emit("sent", request)
+            emit("received", received.get(timeout=5))
     finally:
         for conn in active:
             conn.disconnect()
@@ -102,4 +107,4 @@ def mqtt(namespace, request):
 
 if __name__ == "__main__":
     transport, namespace = sys.argv[1:]
-    {"ros2": ros2, "mqtt": mqtt}[transport](namespace, json.loads(sys.stdin.readline()))
+    {"ros2": ros2, "mqtt": mqtt}[transport](namespace, map(json.loads, sys.stdin))
