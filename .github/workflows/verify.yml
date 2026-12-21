@@ -9,6 +9,9 @@ jobs:
       SOURCE_REVISION: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - run: test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
