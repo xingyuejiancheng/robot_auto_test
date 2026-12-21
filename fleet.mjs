@@ -82,7 +82,7 @@ async function runGroup(group) {
   await mkdir(directory, {recursive:true});
   await writeFile(join(directory, group.id + '.json'), JSON.stringify({
     group, pack:selectedPack(group), sessionId, runner:process.env.FLEET_RUNNER || hostname(),
-    mode, startedAt, finishedAt:new Date().toISOString(),
+    job:process.env.FLEET_JOB || null, mode, startedAt, finishedAt:new Date().toISOString(),
     revision, catalogSha256:digest, environmentStarts:sessions.length, exit, passed, results, events, stderr,
   }, null, 2) + '\n');
   if (!passed) process.exitCode = 1;
@@ -106,10 +106,15 @@ async function merge(directory) {
     return report;
   }));
   assert.equal(new Set(reports.map(report => report.sessionId)).size, plan.length);
-  if (mode === 'transport') assert.equal(new Set(reports.map(report => report.runner)).size, plan.length);
+  if (mode === 'transport') {
+    const prefix = process.env.FLEET_JOB_PREFIX;
+    assert.ok(prefix, 'Missing workflow execution identity');
+    for (const report of reports) assert.equal(report.job, prefix + ':' + report.group.id);
+  }
   const summary = {
     mode, revision, catalogSha256:digest, groups:reports.length,
-    runners:new Set(reports.map(report => report.runner)).size,
+    matrixJobs:new Set(reports.map(report => report.job).filter(Boolean)).size,
+    reportedHostnames:new Set(reports.map(report => report.runner)).size,
     environmentStarts: reports.reduce((total, report) => total + report.environmentStarts, 0),
     passedCases:reports.reduce((total, report) => total + report.results.length, 0),
   };
