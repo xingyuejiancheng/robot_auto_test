@@ -1,110 +1,170 @@
-"""Synthetic ROS 2 and MQTT request/reply fixtures."""
+"""NDJSON worker. The external client never creates a device endpoint."""
 import json
 import os
-from queue import Queue
+from queue import Queue, Empty
 import sys
-from time import monotonic
+from time import monotonic, sleep
 
 
-def emit(event, payload):
-    print(json.dumps({"type": event, "payload": payload}), flush=True)
+def emit(kind, payload, **extra):
+    print(json.dumps(dict(type=kind, payload=payload, **extra)), flush=True)
 
 
-def reply(request):
-    accepted = request.get("command") == "start" and request.get("route") == "demo-loop"
-    return {
-        "requestId": request["requestId"],
-        "command": request["command"],
-        "status": "accepted" if accepted else "rejected",
-    }
+def exchange(transport, send, receive, stream):
+    seen = set()
+    emit("environment_ready", {"transport": transport})
+    for line in stream:
+        step = json.loads(line)
+        request = step["request"]
+        deadline = monotonic() + step["timeoutMs"] / 1000
+        send(json.dumps(request))
+        emit("sent", request)
+        while True:
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise TimeoutError("No matching reply")
+            try:
+                raw = receive(remaining)
+            except Empty as error:
+                raise TimeoutError("No matching reply") from error
+            if raw is None:
+                continue
+            reply = json.loads(raw)
+            identity = reply.get("requestId")
+            if identity == request["requestId"]:
+                seen.add(identity)
+                emit("received", reply)
+                break
+            emit("ignored", reply, reason="duplicate" if identity in seen else "unmatched")
 
 
-def ros2(namespace, requests):
-    import rclpy
-    from std_msgs.msg import String
-
-    def message(payload):
-        return String(data=json.dumps(payload))
-
-    rclpy.init()
-    tester = rclpy.create_node(namespace + "_tester")
-    device = rclpy.create_node(namespace + "_device")
-    command_topic = "/" + namespace + "/command"
-    response_topic = "/" + namespace + "/response"
-    command = tester.create_publisher(String, command_topic, 10)
-    response = device.create_publisher(String, response_topic, 10)
-    def handle_command(msg):
-        response.publish(message(reply(json.loads(msg.data))))
-
-    device.create_subscription(String, command_topic, handle_command, 10)
-    received = []
-    tester.create_subscription(
-        String, response_topic, lambda msg: received.append(json.loads(msg.data)), 10
-    )
-    try:
-        deadline = monotonic() + 12
-        while not (command.get_subscription_count() and response.get_subscription_count()):
-            if monotonic() >= deadline:
-                raise TimeoutError("ROS 2 discovery did not complete")
-            rclpy.spin_once(tester, timeout_sec=0.05)
-            rclpy.spin_once(device, timeout_sec=0.05)
-        emit("environment_ready", {"transport": "ros2"})
-        for request in requests:
-            command.publish(message(request))
-            emit("sent", request)
-            deadline = monotonic() + 12
-            while not received:
-                if monotonic() >= deadline:
-                    raise TimeoutError("ROS 2 reply did not arrive")
-                rclpy.spin_once(device, timeout_sec=0.05)
-                rclpy.spin_once(tester, timeout_sec=0.05)
-            emit("received", received.pop(0))
-    finally:
-        device.destroy_node()
-        tester.destroy_node()
-        rclpy.shutdown()
-
-
-def mqtt(namespace, requests):
+def mqtt(cfg, device, serve):
     from paho.mqtt import client
 
-    host = os.environ.get("MQTT_HOST", "localhost")
-    command = namespace + "/command"
-    response = namespace + "/response"
-    device = client.Client(client.CallbackAPIVersion.VERSION2)
-    tester = client.Client(client.CallbackAPIVersion.VERSION2)
-    received = Queue()
-    subscriptions = Queue()
-
-    def subscribed(_client, _userdata, _mid, reason_codes, _properties):
-        subscriptions.put(not any(code.is_failure for code in reason_codes))
-
-    device.on_subscribe = tester.on_subscribe = subscribed
-    device.on_message = lambda conn, _, msg: conn.publish(
-        response, json.dumps(reply(json.loads(msg.payload))), qos=1
-    )
-    tester.on_message = lambda _conn, _, msg: received.put(json.loads(msg.payload))
+    command, response = cfg["commandTopic"], cfg["responseTopic"]
+    qos = cfg.get("qos", 1)
+    replies = Queue()
     active = []
+
+    def connect(topic, handler):
+        conn = client.Client(client.CallbackAPIVersion.VERSION2)
+        if cfg.get("tls"):
+            conn.tls_set()
+        if os.getenv("MQTT_USER"):
+            conn.username_pw_set(os.environ["MQTT_USER"], os.getenv("MQTT_PASSWORD"))
+        ready = Queue()
+
+        def subscribe(c, _, flags, reason, properties):
+            if reason.is_failure:
+                ready.put(False)
+            else:
+                c.subscribe(topic, qos=qos)
+
+        conn.on_connect = subscribe
+        conn.on_subscribe = lambda c, u, mid, codes, p: ready.put(not any(x.is_failure for x in codes))
+        conn.on_message = lambda c, u, m: handler(c, m.payload) if not m.retain else None
+        conn.connect(cfg.get("host", os.getenv("MQTT_HOST", "localhost")), cfg.get("port", 1883))
+        active.append(conn)
+        conn.loop_start()
+        if not ready.get(timeout=8):
+            raise RuntimeError("MQTT connection or subscription rejected")
+        return conn
+
     try:
-        for conn, topic in ((device, command), (tester, response)):
-            conn.connect(host, 1883)
-            active.append(conn)
-            conn.loop_start()
-            conn.subscribe(topic, qos=1)
-        for _ in range(2):
-            if not subscriptions.get(timeout=5):
-                raise RuntimeError("MQTT subscription rejected")
-        emit("environment_ready", {"transport": "mqtt"})
-        for request in requests:
-            tester.publish(command, json.dumps(request), qos=1)
-            emit("sent", request)
-            emit("received", received.get(timeout=5))
+        if device:
+            connect(command, lambda c, raw: c.publish(response, device.reply(raw), qos=qos))
+        if serve:
+            print("ready", flush=True)
+            while True:
+                sleep(1)
+        tester = connect(response, lambda c, raw: replies.put(raw))
+
+        def send(raw):
+            result = tester.publish(command, raw, qos=qos)
+            if result.rc != client.MQTT_ERR_SUCCESS:
+                raise RuntimeError(client.error_string(result.rc))
+
+        exchange("mqtt", send, lambda timeout: replies.get(timeout=timeout), sys.stdin)
     finally:
         for conn in active:
             conn.disconnect()
             conn.loop_stop()
 
 
+def ros2(cfg, device, serve):
+    import rclpy
+    from rclpy.executors import SingleThreadedExecutor
+    from std_msgs.msg import String
+
+    rclpy.init(args=[])
+    executor = SingleThreadedExecutor()
+    nodes = []
+
+    def node(role):
+        n = rclpy.create_node(cfg["namespace"] + "_" + role)
+        nodes.append(n)
+        executor.add_node(n)
+        return n
+
+    command, response = cfg["commandTopic"], cfg["responseTopic"]
+    try:
+        if device:
+            robot = node("device")
+            pub = robot.create_publisher(String, response, 10)
+            robot.create_subscription(String, command, lambda m: pub.publish(String(data=device.reply(m.data))), 10)
+        if serve:
+            print("ready", flush=True)
+            executor.spin()
+            return
+        tester = node("tester")
+        sender = tester.create_publisher(String, command, 10)
+        replies = Queue()
+        sub = tester.create_subscription(String, response, lambda msg: replies.put(msg.data), 10)
+        deadline = monotonic() + cfg.get("startupMs", 20000) / 1000
+        while not (sender.get_subscription_count() and sub.get_publisher_count()):
+            if monotonic() >= deadline:
+                raise TimeoutError("ROS discovery failed")
+            executor.spin_once(timeout_sec=0.05)
+
+        def receive(timeout):
+            if replies.empty():
+                executor.spin_once(timeout_sec=min(timeout, 0.05))
+            return None if replies.empty() else replies.get()
+
+        exchange("ros2", lambda raw: sender.publish(String(data=raw)), receive, sys.stdin)
+    finally:
+        executor.shutdown()
+        for n in nodes:
+            n.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+def main():
+    serve = sys.argv[1] == "--device"
+    if serve:
+        with open(sys.argv[2], encoding="utf8") as f:
+            cfg = json.load(f)
+        cfg["namespace"] = "standalone"
+        os.environ["ROS_DOMAIN_ID"] = str(cfg.get("rosDomainId", 0))
+    else:
+        cfg = json.loads(os.environ["TARGET_JSON"])
+    if cfg["transport"] == "nav2" and not serve:
+        from src.navigation import navigate
+        return navigate(cfg, emit)
+    device = None
+    if serve or cfg["mode"] == "transport":
+        from simulators.robot import Robot
+        device = Robot(cfg.get("profile"))
+    prefix = ("/" if cfg["transport"] == "ros2" else "") + cfg["namespace"]
+    cfg.setdefault("commandTopic", prefix + "/command")
+    cfg.setdefault("responseTopic", prefix + "/response")
+    {"mqtt": mqtt, "ros2": ros2}[cfg["transport"]](cfg, device, serve)
+
+
 if __name__ == "__main__":
-    transport, namespace = sys.argv[1:]
-    {"ros2": ros2, "mqtt": mqtt}[transport](namespace, map(json.loads, sys.stdin))
+    try:
+        main()
+    except TimeoutError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(124)

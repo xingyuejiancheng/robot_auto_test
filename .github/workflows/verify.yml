@@ -25,7 +25,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node run.mjs demo
+      - run: node --test tests/*.test.mjs
+      - run: python3 -m unittest discover -s tests
+      - name: Verify lifecycle and legacy profiles
+        run: |
+          dir=$(node run.mjs demo scenarios/lifecycle.json)
+          node verify-report.mjs "$dir" demo scenarios/lifecycle.json
+          export FLEET_PLAN=legacy RESULTS_DIR=results/legacy
+          node fleet.mjs group mobile-ros demo
+          node fleet.mjs group station-mqtt demo
+          node fleet.mjs merge "$RESULTS_DIR" demo
       - run: docker compose up -d --wait broker
       - name: Run and verify real transports
         shell: bash
@@ -33,7 +42,9 @@ jobs:
           set -o pipefail
           docker compose build runner
           result=$(docker compose run --rm -T runner | tail -n 1)
-          node verify-report.mjs "results/${result##*/}" transport
+          node verify-report.mjs "results/${result##*/}" transport case.json
+          result=$(docker compose run --rm -T runner node run.mjs transport scenarios/lifecycle.json | tail -n 1)
+          node verify-report.mjs "results/${result##*/}" transport scenarios/lifecycle.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -111,6 +122,7 @@ jobs:
 
   fleet-summary:
     needs: group
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     env:
       SOURCE_REVISION: ${{ github.sha }}
@@ -133,6 +145,7 @@ jobs:
         with:
           node-version: 24
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           pattern: fleet-*
           path: collected
@@ -140,6 +153,7 @@ jobs:
       - shell: bash
         run: FLEET_JOB_PREFIX="$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" node fleet.mjs merge collected | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: verified-fleet-report
+          name: fleet-report
           path: collected/

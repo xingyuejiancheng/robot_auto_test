@@ -1,22 +1,66 @@
 {
   "transport": "mqtt",
-  "slot": 3,
-  "namespace": "run_254a8da7a6b54b06bb7fa982a9a0c73f_3",
+  "namespace": "run_f0ff4eb0188c4b58befea1991b85808b_3",
   "rosDomainId": null,
-  "request": {
-    "command": "start",
-    "route": "demo-loop",
-    "requestId": "ed9bdfec-4cef-4389-a1b9-486f96eb5ebe"
-  },
-  "response": {
-    "requestId": "ed9bdfec-4cef-4389-a1b9-486f96eb5ebe",
-    "command": "start",
-    "status": "accepted"
-  },
-  "timedOut": false,
+  "startedAt": "2026-12-26T16:34:31.394Z",
+  "finishedAt": "2026-12-26T16:34:31.560Z",
+  "durationMs": 166,
+  "status": "PASS",
+  "passed": true,
+  "environmentStarts": 1,
+  "results": [
+    {
+      "id": "start-task",
+      "request": {
+        "command": "start",
+        "route": "demo-loop",
+        "requestId": "b6d8121b-9b4f-452a-bbae-2fe514157754"
+      },
+      "actual": {
+        "requestId": "b6d8121b-9b4f-452a-bbae-2fe514157754",
+        "command": "start",
+        "state": "RUNNING",
+        "status": "accepted"
+      },
+      "checks": [
+        {
+          "field": "command",
+          "expected": "start",
+          "actual": "start",
+          "passed": true
+        },
+        {
+          "field": "status",
+          "expected": "accepted",
+          "actual": "accepted",
+          "passed": true
+        },
+        {
+          "field": "requestId",
+          "expected": "b6d8121b-9b4f-452a-bbae-2fe514157754",
+          "actual": "b6d8121b-9b4f-452a-bbae-2fe514157754",
+          "passed": true
+        }
+      ],
+      "passed": true
+    }
+  ],
   "exit": {
     "code": 0,
     "signal": null
+  },
+  "timedOut": false,
+  "slot": 3,
+  "request": {
+    "command": "start",
+    "route": "demo-loop",
+    "requestId": "b6d8121b-9b4f-452a-bbae-2fe514157754"
+  },
+  "response": {
+    "requestId": "b6d8121b-9b4f-452a-bbae-2fe514157754",
+    "command": "start",
+    "state": "RUNNING",
+    "status": "accepted"
   },
   "checks": [
     {
@@ -33,35 +77,37 @@
     },
     {
       "field": "requestId",
-      "expected": "ed9bdfec-4cef-4389-a1b9-486f96eb5ebe",
-      "actual": "ed9bdfec-4cef-4389-a1b9-486f96eb5ebe",
+      "expected": "b6d8121b-9b4f-452a-bbae-2fe514157754",
+      "actual": "b6d8121b-9b4f-452a-bbae-2fe514157754",
       "passed": true
     }
   ],
-  "startedAt": "2026-12-21T08:55:57.649Z",
-  "finishedAt": "2026-12-21T08:55:57.945Z",
-  "durationMs": 296,
-  "passed": true,
   "events": [
     {
+      "type": "environment_ready",
+      "payload": {
+        "transport": "mqtt"
+      },
+      "elapsedMs": 115
+    },
+    {
       "type": "sent",
-      "transport": "mqtt",
       "payload": {
         "command": "start",
         "route": "demo-loop",
-        "requestId": "ed9bdfec-4cef-4389-a1b9-486f96eb5ebe"
+        "requestId": "b6d8121b-9b4f-452a-bbae-2fe514157754"
       },
-      "elapsedMs": 173
+      "elapsedMs": 126
     },
     {
       "type": "received",
-      "transport": "mqtt",
       "payload": {
-        "requestId": "ed9bdfec-4cef-4389-a1b9-486f96eb5ebe",
+        "requestId": "b6d8121b-9b4f-452a-bbae-2fe514157754",
         "command": "start",
+        "state": "RUNNING",
         "status": "accepted"
       },
-      "elapsedMs": 286
+      "elapsedMs": 156
     }
   ],
   "stderr": ""

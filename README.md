@@ -1,100 +1,79 @@
-# Scenario Regression
+# Robot Scenario Regression
 
-用一份场景定义验证两种设备接口。两个合成设备收到启动请求后按相同规则返回回执，运行器匹配请求 ID，并比较预期和实际字段。项目从零实现，示例数据均为合成数据。
+用同一份 JSON 场景复测 ROS 2 和 MQTT 设备，在 CI 中按车型和版本分组执行。Node.js 24 管理步骤、超时、断言和证据，Python 负责通信。项目采用 [MIT](LICENSE) 许可，示例均使用合成数据。
 
-## 架构目标
+## 五分钟跑通
 
-本项目探索一种面向机器人回归的执行架构。场景定义描述需要验证的行为，运行器负责环境与任务编排，传输适配器负责与设备通信，证据层记录执行条件和结果。这样可以在加入车型、接口或环境时复用验证逻辑，并保留对执行来源的核查能力。
-
-[现有框架调研与设计取舍](RESEARCH.md)
-
-```mermaid
-flowchart LR
-  P[发布回归计划] --> A[按车型和版本解析资产包]
-  A --> M[Actions 矩阵调度]
-  M --> R[Runner A: Trailbot ROS 2 会话]
-  M --> Q[Runner B: Dockbot MQTT 会话]
-  R --> RC[接受与拒绝用例]
-  Q --> QC[接受与拒绝用例]
-  RC --> E[组报告与运行证据]
-  QC --> E
-  E --> S[校验版本、环境和证据并汇总]
-```
-
-发布计划选择 Trailbot 2.0 与 Dockbot 1.1。其他版本包可独立维护。每组启动一次消息级设备仿真会话，顺序执行成功和拒绝用例。工作流把两个组分配给独立的 GitHub-hosted runner，再在汇总作业核对源码提交、资产包摘要、会话和用例结果。
-
-在本地可用模拟传输核对计划和汇总格式：
+只需 Node.js 24，无需安装 npm 依赖。在仓库根目录执行以下命令。
 
 ```sh
-node fleet.mjs plan
-node fleet.mjs group mobile-ros demo
-node fleet.mjs group station-mqtt demo
-node fleet.mjs merge fleet-results demo
+dir=$(node run.mjs demo scenarios/lifecycle.json)
+node verify-report.mjs "$dir" demo scenarios/lifecycle.json
+echo "$dir/index.html"
 ```
 
-## 完整回归实测
-
-[GitHub Actions 第 7 次运行](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50777050234) 的真实传输汇总通过。被测提交为 `52e8cb18d5ce`，资产目录索引 SHA-256 为 `50221bfeaee2a9c0079d3e3432763302866fd4115a0bb2f853d1aa8ed627fd46`。
-
-| 车型资产 | 矩阵作业 | 环境启动 | 通过用例 |
-| --- | --- | ---: | --- |
-| Trailbot 2.0 | mobile-ros · ROS 2 Jazzy | 1 | 启动接受、未知路径拒绝 |
-| Dockbot 1.1 | station-mqtt · MQTT/Mosquitto | 1 | 启动接受、未知路径拒绝 |
-
-汇总结果为 **2 个矩阵作业、2 次环境启动、4 条通过用例**。组报告包含资产包路径和摘要、运行和作业标识、环境会话、请求与回执。完整报告见 [verified-fleet-report](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50777050234/artifacts/17427239030)。两个作业报告了相同主机名。此结果验证独立矩阵作业间的分发与归集，物理主机身份未作证明。
-
-## 单 runner 四路传输验证
-
-[GitHub Actions 第 3 次运行](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50774522074) 通过，验证提交为 `8d15f7a6f71e`。
-
-- ROS 2 Jazzy 两路，DDS domain 为 31 和 33。MQTT 两路，通过同一个 Mosquitto broker 使用独立 Topic 前缀。
-- 四路执行时间重叠，各自使用唯一请求 ID，回执对应正确，配置断言全部通过。
-- 校验器确认被测提交、用例 SHA-256、步骤事件、断言和独立报告一致。完整证据见该运行的 `regression-results` 产物。
-
-## 本地演示
-
-需要 Node.js 24。在项目目录执行：
+预期输出为 `Verified 4 sessions and 24 responses`。打开 index.html 可以逐组查看事件时间和断言。四个本地子进程各执行一次启动、重复启动拒绝、暂停、恢复、取消和状态查询。demo 不连接网络。也可直接校验[随附的单步报告](examples/demo/)。
 
 ```sh
-node run.mjs demo
+node verify-report.mjs examples/demo demo case.json
 ```
 
-演示模式使用独立的本地设备进程模拟两种接口，适合快速验证执行、断言和报告。它不启动 ROS 2 或 MQTT broker。
+### 验证失败路径
 
-## ROS 2 和 MQTT 实际传输
+复制 [case.json](case.json)，将 request.route 改为 unknown-route，保留期望 accepted。执行 `node run.mjs demo bad.json` 应返回 1。输出目录中的详细报告会展示实际值 rejected。报告校验命令仅对全通过且一致的证据返回 0。
 
-需要 Docker 和 Docker Compose。首次执行需要拉取镜像与安装依赖。
+## 选择运行方式
+
+| 模式 | 设备 | 依赖 |
+|---|---|---|
+| demo | 本地独立模拟进程 | Node.js 24 |
+| transport | 每个槽位启动独立的消息级设备模型 | Docker Compose，ROS 2 Jazzy 和 Mosquitto |
+| external | 仅运行一个客户端，连接已有设备 | Python 3 与对应协议依赖 |
+
+### 真实协议与模拟设备
 
 ```sh
 docker compose up -d --wait broker
-docker compose run --build --rm runner
+docker compose build runner
+docker compose run --rm -T runner node run.mjs transport scenarios/lifecycle.json
 docker compose down
 ```
 
-ROS 2 使用 Jazzy 和两个 rclpy 节点模拟设备命令与回执。MQTT 使用 Mosquitto broker，测试端与设备端分别建立连接。Compose 内的 broker 未发布宿主机端口，仅供演示使用。
+容器输出 /project/results/UUID，宿主机对应 results/UUID。用 `node verify-report.mjs results/UUID transport scenarios/lifecycle.json` 检查。ROS 2 使用 DDS domain 31、33，MQTT 共享 broker，各槽位使用独立 Topic。Compose 的匿名 broker 未发布宿主机端口，仅用于隔离测试。
 
-运行器输出结果目录后可执行 `node verify-report.mjs results/<run-id> transport`。校验器检查四个槽位的运行时间重叠、独立的请求 ID 和命名空间、两路 ROS 2 的 DDS domain 配置，以及用例摘要、断言、事件和独立报告的一致性。GitHub Actions 同样执行这项检查并保留结果。
+### 接入自己的设备
 
-## 随附演示
-
-[演示结果](examples/demo/) 是本地 `demo` 模式的真实输出，覆盖同一用例四路并行执行。它记录了本地进程模拟的结果，ROS 2 和 MQTT 实际传输由上面的 Compose 流程验证。
+先阅读[外部接入与导航仿真](docs/integration.md)。external 会真实发送命令，只在隔离环境及已授权的目标上使用。支持 MQTT JSON、ROS 2 std_msgs/String JSON 和实验性 Nav2 NavigateToPose。自定义消息需自行转换。
 
 ```sh
-node verify-report.mjs examples/demo demo
+node run.mjs external scenarios/lifecycle.json examples/mqtt.json
+node run.mjs external scenarios/lifecycle.json examples/ros2.json
 ```
 
-## 看结果
+## 车型回归
 
-- **用例复用**。`case.json` 定义输入、预期字段和超时。两种传输共用它，设备根据收到的请求决定回执，运行器独立完成判定。
-- **并行隔离**。每次并发启动四个子进程，每种传输各两路。ROS 2 槽位拥有不同 DDS domain，每次运行的 Topic 路径也不同。MQTT 使用本次运行 UUID 与槽位组成的 Topic 前缀，共享 broker 时仍能区分消息。结果目录以运行 UUID 隔离。
-- **结果追溯**。标准输出打印 `results/<run-id>`。目录包含原始用例、`summary.json` 以及四份槽位报告。报告记录用例 SHA-256、可选的 `SOURCE_REVISION`、接口、槽位、请求与回执、事件时间、断言期望与实际值、超时和退出状态。任一路失败，进程返回非零退出码。
+[目录](assets/catalog.json)定义 release 和 legacy 计划。车型资产决定下发路径，模拟器独立维护允许的路径。每组共享一次环境，首个失败终止后续步骤。
 
-可复制 `case.json`，把 `request.route` 改成未知路径并保留预期状态 `accepted`。通过 `node run.mjs demo path/to/case.json` 运行，就能在报告里检查 `accepted` 与实际 `rejected` 的差异。
+```sh
+export FLEET_PLAN=legacy RESULTS_DIR=results/legacy
+node fleet.mjs plan
+node fleet.mjs group mobile-ros demo
+node fleet.mjs group station-mqtt demo
+node fleet.mjs merge "$RESULTS_DIR" demo
+unset FLEET_PLAN RESULTS_DIR
+```
 
-## 设计范围
+release 使用 Trailbot 2.0 和 Dockbot 1.1，legacy 使用两个 1.0 版本。每次运行请使用新的目录。CI 的 transport 分组还要求 FLEET_JOB 为「运行前缀:组名」，合并时传入 FLEET_JOB_PREFIX。SOURCE_REVISION 可绑定源码提交。缺失、额外、混用计划或校验失败的组都会使合并失败，仍生成汇总。
 
-首版验证的是设备是否正确接收并应答任务指令。ROS 2 设备是消息级仿真。下一步可通过单独的适配器接入 Gazebo 或真实设备，并用同一运行器验证任务状态变化。等场景数量增长后，再加入按设备版本加载场景包和进程级容量调度。
+## 场景和报告
 
-## 许可证
+- 单步见 [case.json](case.json)，多步见 [lifecycle.json](scenarios/lifecycle.json)。id 唯一，timeoutMs 为 1 到 600000 的整数，可在步骤覆盖。request.command 必填，requestId 由引擎分配。
+- expected 按字段精确比较，至少一个字段。limits 按字段校验数值上限，缺失和非数值均失败。步骤依次执行，等待与请求 ID 对应的回执。每步仅消费一条匹配回执，其他消息记录为 ignored。
+- 每次运行产生 summary.json、原始场景、槽位详情、index.html 和 junit.xml。JUnit 每个会话一条记录。PASS 表示全通过，FAIL 表示断言不符，BLOCKED 表示环境未就绪，TIMEOUT 表示超时，ERROR 表示执行或证据异常。
+- 证据校验重算断言并核对事件顺序、请求、响应、进程结果和配置。建议传入仓库原始场景及外部配置进行比对。报告没有数字签名，不能证明来源真实性。日志可能含设备数据，分享前请审查。
 
-[MIT](LICENSE)
+## 开发与范围
+
+[贡献及测试](CONTRIBUTING.md) · [设计调研](RESEARCH.md) · [CI](.github/workflows/verify.yml)
+
+当前内置模型验证消息和任务状态，无法评估真实运动安全性。Nav2 示例测量任务终态、耗时和最终位置误差，尚未在本项目 CI 中运行 Gazebo。后续计划包括轨迹与碰撞指标、基线对比、更多设备协议和资源调度。历史 [v0.1 流水线](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50777493376) 仅对应旧实现。

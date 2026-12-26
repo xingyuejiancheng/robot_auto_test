@@ -1,0 +1,7 @@
+{
+  "id": "navigation",
+  "timeoutMs": 90000,
+  "request": { "command": "navigate", "x": -1.5, "y": -0.5, "yaw": 0.0 },
+  "expected": { "status": "SUCCEEDED" },
+  "limits": { "positionErrorM": 0.25, "durationSec": 85 }
+}

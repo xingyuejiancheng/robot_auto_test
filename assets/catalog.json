@@ -1,8 +1,48 @@
 {
   "plans": {
     "release": [
-      {"id":"mobile-ros","vehicle":"trailbot","version":"2.0","environment":"ros2","cases":["start","reject"]},
-      {"id":"station-mqtt","vehicle":"dockbot","version":"1.1","environment":"mqtt","cases":["start","reject"]}
+      {
+        "id": "mobile-ros",
+        "vehicle": "trailbot",
+        "version": "2.0",
+        "environment": "ros2",
+        "cases": [
+          "start",
+          "reject"
+        ]
+      },
+      {
+        "id": "station-mqtt",
+        "vehicle": "dockbot",
+        "version": "1.1",
+        "environment": "mqtt",
+        "cases": [
+          "start",
+          "reject"
+        ]
+      }
+    ],
+    "legacy": [
+      {
+        "id": "mobile-ros",
+        "vehicle": "trailbot",
+        "version": "1.0",
+        "environment": "ros2",
+        "cases": [
+          "start",
+          "reject"
+        ]
+      },
+      {
+        "id": "station-mqtt",
+        "vehicle": "dockbot",
+        "version": "1.0",
+        "environment": "mqtt",
+        "cases": [
+          "start",
+          "reject"
+        ]
+      }
     ]
   },
   "packs": {
@@ -12,7 +52,13 @@
     "dockbot@1.1": "packs/dockbot-1.1.json"
   },
   "cases": {
-    "start": {"route":"pack","status":"accepted"},
-    "reject": {"route":"unknown-route","status":"rejected"}
+    "start": {
+      "route": "pack",
+      "status": "accepted"
+    },
+    "reject": {
+      "route": "unknown-route",
+      "status": "rejected"
+    }
   }
 }

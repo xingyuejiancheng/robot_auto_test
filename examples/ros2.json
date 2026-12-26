@@ -1,0 +1,6 @@
+{
+  "transport": "ros2",
+  "rosDomainId": 31,
+  "commandTopic": "/lab/robot/command",
+  "responseTopic": "/lab/robot/response"
+}

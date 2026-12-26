@@ -1,44 +1,44 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { hash, steps, read, revision, verify } from './src/engine.mjs';
+import { targets } from './src/targets.mjs';
 
-const [directory, mode] = process.argv.slice(2);
-assert.ok(directory && ['demo', 'transport'].includes(mode),
-  'Usage: node verify-report.mjs RESULTS_DIRECTORY demo|transport');
-const load = async name => JSON.parse(await readFile(join(directory, name), 'utf8'));
-const summary = await load('summary.json');
-const caseBytes = await readFile(join(directory, 'case.json'));
-const scenario = JSON.parse(caseBytes);
+const [dir, mode, original, targetPath] = process.argv.slice(2);
+const summary = await read(join(dir, 'summary.json'));
+const raw = await readFile(join(dir, 'case.json'));
+const scenario = JSON.parse(raw),
+  specs = steps(scenario);
 assert.equal(summary.mode, mode);
 assert.match(summary.runId, /^[0-9a-f-]{36}$/);
 assert.equal(summary.passed, true);
 assert.equal(summary.caseId, scenario.id);
-assert.equal(summary.caseSha256, createHash('sha256').update(caseBytes).digest('hex'));
-if (process.env.SOURCE_REVISION) assert.equal(summary.sourceRevision, process.env.SOURCE_REVISION);
-
-const results = summary.results;
-assert.deepEqual(results.map(result => result.transport).sort(), ['mqtt', 'mqtt', 'ros2', 'ros2']);
-assert.equal(new Set(results.map(result => result.namespace)).size, 4);
-assert.equal(new Set(results.map(result => result.request.requestId)).size, 4);
-assert.equal(new Set(results.filter(result => result.transport === 'ros2')
-  .map(result => result.rosDomainId)).size, 2);
-assert.ok(Math.max(...results.map(result => Date.parse(result.startedAt))) <
-  Math.min(...results.map(result => Date.parse(result.finishedAt))), 'All slots must overlap');
-
-for (const result of results) {
-  assert.equal(result.namespace, 'run_' + summary.runId.replaceAll('-', '') + '_' + result.slot);
-  const { events, stderr, ...detail } = await load(result.details);
-  const { details, ...expected } = result;
-  assert.deepEqual(detail, expected);
-  assert.ok(detail.passed);
-  assert.ok(detail.checks.every(check => check.passed));
-  assert.deepEqual(Object.fromEntries(detail.checks.map(check => [check.field, check.expected])),
-    { ...scenario.expected, requestId: detail.request.requestId });
-  assert.deepEqual(events.filter(event => event.type === 'sent').map(event => event.payload),
-    [detail.request]);
-  assert.deepEqual(events.filter(event => event.type === 'received').map(event => event.payload),
-    [detail.response]);
-  assert.equal(detail.response.requestId, detail.request.requestId);
+assert.equal(summary.caseSha256, hash(raw));
+if (original) assert.equal(hash(await readFile(original)), hash(raw));
+if (targetPath) assert.deepEqual(summary.config, await read(targetPath));
+if (revision) assert.equal(summary.sourceRevision, revision);
+const slots = targets(mode, summary.runId, summary.config);
+const ids = new Set(),
+  results = summary.results;
+assert.equal(results.length, slots.length);
+assert.ok(
+  Math.max(...results.map((r) => Date.parse(r.startedAt))) <
+    Math.min(...results.map((r) => Date.parse(r.finishedAt))),
+  'Slots must overlap',
+);
+for (const { slot, transport, namespace, rosDomainId } of slots) {
+  const { details, ...row } = results[slot];
+  assert.equal(row.slot, slot);
+  assert.equal(details, transport + '-' + slot + '.json');
+  assert.equal(row.namespace, namespace);
+  assert.equal(row.transport, transport);
+  assert.equal(row.rosDomainId, rosDomainId);
+  const session = await read(join(dir, details));
+  const { events, stderr, ...detail } = session;
+  assert.deepEqual(detail, row);
+  verify(session, specs, ids);
+  assert.deepEqual(row.request, row.results[0].request);
+  assert.deepEqual(row.response, row.results[0].actual);
+  assert.deepEqual(row.checks, row.results[0].checks);
 }
-console.log(`Verified four overlapping ${mode} slots and their report evidence.`);
+console.log('Verified', slots.length, 'sessions and', ids.size, 'responses');

@@ -1,0 +1,9 @@
+{
+  "transport": "mqtt",
+  "host": "127.0.0.1",
+  "port": 1883,
+  "qos": 1,
+  "tls": false,
+  "commandTopic": "lab/robot/command",
+  "responseTopic": "lab/robot/response"
+}

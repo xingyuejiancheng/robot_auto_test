@@ -1,22 +1,66 @@
 {
   "transport": "ros2",
-  "slot": 2,
-  "namespace": "run_254a8da7a6b54b06bb7fa982a9a0c73f_2",
+  "namespace": "run_f0ff4eb0188c4b58befea1991b85808b_2",
   "rosDomainId": 33,
-  "request": {
-    "command": "start",
-    "route": "demo-loop",
-    "requestId": "783011e4-ceed-40d0-a750-fdeb72644fcd"
-  },
-  "response": {
-    "requestId": "783011e4-ceed-40d0-a750-fdeb72644fcd",
-    "command": "start",
-    "status": "accepted"
-  },
-  "timedOut": false,
+  "startedAt": "2026-12-26T16:34:31.380Z",
+  "finishedAt": "2026-12-26T16:34:31.587Z",
+  "durationMs": 207,
+  "status": "PASS",
+  "passed": true,
+  "environmentStarts": 1,
+  "results": [
+    {
+      "id": "start-task",
+      "request": {
+        "command": "start",
+        "route": "demo-loop",
+        "requestId": "aa370542-a0b5-4439-a675-242234c0e3cb"
+      },
+      "actual": {
+        "requestId": "aa370542-a0b5-4439-a675-242234c0e3cb",
+        "command": "start",
+        "state": "RUNNING",
+        "status": "accepted"
+      },
+      "checks": [
+        {
+          "field": "command",
+          "expected": "start",
+          "actual": "start",
+          "passed": true
+        },
+        {
+          "field": "status",
+          "expected": "accepted",
+          "actual": "accepted",
+          "passed": true
+        },
+        {
+          "field": "requestId",
+          "expected": "aa370542-a0b5-4439-a675-242234c0e3cb",
+          "actual": "aa370542-a0b5-4439-a675-242234c0e3cb",
+          "passed": true
+        }
+      ],
+      "passed": true
+    }
+  ],
   "exit": {
     "code": 0,
     "signal": null
+  },
+  "timedOut": false,
+  "slot": 2,
+  "request": {
+    "command": "start",
+    "route": "demo-loop",
+    "requestId": "aa370542-a0b5-4439-a675-242234c0e3cb"
+  },
+  "response": {
+    "requestId": "aa370542-a0b5-4439-a675-242234c0e3cb",
+    "command": "start",
+    "state": "RUNNING",
+    "status": "accepted"
   },
   "checks": [
     {
@@ -33,35 +77,37 @@
     },
     {
       "field": "requestId",
-      "expected": "783011e4-ceed-40d0-a750-fdeb72644fcd",
-      "actual": "783011e4-ceed-40d0-a750-fdeb72644fcd",
+      "expected": "aa370542-a0b5-4439-a675-242234c0e3cb",
+      "actual": "aa370542-a0b5-4439-a675-242234c0e3cb",
       "passed": true
     }
   ],
-  "startedAt": "2026-12-21T08:55:57.583Z",
-  "finishedAt": "2026-12-21T08:55:57.898Z",
-  "durationMs": 315,
-  "passed": true,
   "events": [
     {
+      "type": "environment_ready",
+      "payload": {
+        "transport": "ros2"
+      },
+      "elapsedMs": 163
+    },
+    {
       "type": "sent",
-      "transport": "ros2",
       "payload": {
         "command": "start",
         "route": "demo-loop",
-        "requestId": "783011e4-ceed-40d0-a750-fdeb72644fcd"
+        "requestId": "aa370542-a0b5-4439-a675-242234c0e3cb"
       },
-      "elapsedMs": 196
+      "elapsedMs": 171
     },
     {
       "type": "received",
-      "transport": "ros2",
       "payload": {
-        "requestId": "783011e4-ceed-40d0-a750-fdeb72644fcd",
+        "requestId": "aa370542-a0b5-4439-a675-242234c0e3cb",
         "command": "start",
+        "state": "RUNNING",
         "status": "accepted"
       },
-      "elapsedMs": 305
+      "elapsedMs": 201
     }
   ],
   "stderr": ""

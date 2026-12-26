@@ -1,0 +1,7 @@
+{
+  "transport": "nav2",
+  "rosDomainId": 31,
+  "action": "/navigate_to_pose",
+  "frame": "map",
+  "startupMs": 30000
+}

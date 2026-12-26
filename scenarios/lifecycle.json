@@ -1,0 +1,20 @@
+{
+  "id": "task-lifecycle",
+  "timeoutMs": 5000,
+  "steps": [
+    {
+      "id": "start",
+      "request": { "command": "start", "route": "demo-loop" },
+      "expected": { "status": "accepted", "state": "RUNNING" }
+    },
+    {
+      "id": "duplicate",
+      "request": { "command": "start", "route": "demo-loop" },
+      "expected": { "status": "rejected", "state": "RUNNING" }
+    },
+    { "id": "pause", "request": { "command": "pause" }, "expected": { "state": "PAUSED" } },
+    { "id": "resume", "request": { "command": "resume" }, "expected": { "state": "RUNNING" } },
+    { "id": "cancel", "request": { "command": "cancel" }, "expected": { "state": "CANCELLED" } },
+    { "id": "confirm", "request": { "command": "status" }, "expected": { "state": "CANCELLED" } }
+  ]
+}
