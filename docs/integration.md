@@ -33,14 +33,9 @@ node verify-report.mjs "$dir" external scenarios/lifecycle.json examples/mqtt.js
 
 ## Nav2 与 Gazebo（实验性）
 
-在装有 ROS 2 Jazzy、Nav2、nav2_bringup、Gazebo Harmonic 和对应 TurtleBot3 仿真资源的 Ubuntu 24.04 上运行。先确认本机 nav2_bringup 提供 tb3_simulation_launch.py 及默认地图。只在没有真实设备接入的独立 DDS 网络运行。
+优先使用[独立仿真容器](simulation.md)，其中包含 Gazebo、Nav2、官方控制器及自研插件。仓库中的 examples/gazebo.sh 由镜像入口调用。
 
-```sh
-source /opt/ros/jazzy/setup.bash
-bash examples/gazebo.sh
-```
-
-脚本尝试启动仿真、初始化 AMCL、执行 [导航场景](../scenarios/navigation.json)，日志见 gazebo.log。不同发行版的启动参数和地图可能不同。若已有定位就绪的仿真环境，可直接调整 [目标配置](../examples/nav2.json) 的 action、frame、baseFrame、rosDomainId 和 useSimTime，并将场景坐标改为地图中的可达空闲点。x、y 使用米，yaw 使用弧度。
+已有独立且定位就绪的仿真时，可在主机上加载 Jazzy 环境，调整目标配置和场景中的可达坐标，再运行外部客户端。x、y 使用米，yaw 使用弧度。
 
 ```sh
 dir=$(node run.mjs external scenarios/navigation.json examples/nav2.json)

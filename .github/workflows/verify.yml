@@ -27,6 +27,12 @@ jobs:
           node-version: 24
       - run: node --test tests/*.test.mjs
       - run: python3 -m unittest discover -s tests
+      - name: Validate simulation configuration and controller
+        run: |
+          docker compose -f simulation/compose.yaml config --quiet
+          bash -n examples/gazebo.sh
+          g++ -O2 -std=c++17 simulation/controller/test.cpp -o /tmp/test_mppi
+          /tmp/test_mppi
       - name: Verify lifecycle and legacy profiles
         run: |
           dir=$(node run.mjs demo scenarios/lifecycle.json)

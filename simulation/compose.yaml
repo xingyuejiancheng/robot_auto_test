@@ -1,0 +1,13 @@
+services:
+  nav:
+    image: robot-regression-nav:jazzy
+    build:
+      context: ..
+      dockerfile: simulation/Dockerfile
+    init: true
+    shm_size: 512m
+    network_mode: none
+    environment:
+      SOURCE_REVISION: ${SOURCE_REVISION:-}
+    volumes:
+      - ../results:/project/results

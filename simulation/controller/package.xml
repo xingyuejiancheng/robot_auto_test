@@ -1,0 +1,13 @@
+<package format="3">
+  <name>regression_mppi</name>
+  <version>0.1.0</version>
+  <description>Forward bicycle MPPI for simulation regression</description>
+  <maintainer email="xingyuejiancheng@users.noreply.github.com">xingyuejiancheng</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>nav2_core</depend>
+  <depend>nav2_costmap_2d</depend>
+  <depend>pluginlib</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

@@ -2,6 +2,15 @@
 
 用同一份 JSON 场景复测 ROS 2 和 MQTT 设备，在 CI 中按车型和版本分组执行。Node.js 24 管理步骤、超时、断言和证据，Python 负责通信。项目采用 [MIT](LICENSE) 许可，示例均使用合成数据。
 
+## Gazebo 导航回归
+
+[运行容器和比较两种 MPPI 控制器](docs/simulation.md)。在无界面 Gazebo 中启动 Nav2，验证仿真时间、控制器、运动轨迹与终点误差。使用官方控制器或本仓库的 C++ 单轨模型插件。
+
+```sh
+docker compose -f simulation/compose.yaml build nav
+docker compose -f simulation/compose.yaml run --rm nav bicycle navigation
+```
+
 ## 五分钟跑通
 
 只需 Node.js 24，无需安装 npm 依赖。在仓库根目录执行以下命令。
@@ -76,4 +85,4 @@ release 使用 Trailbot 2.0 和 Dockbot 1.1，legacy 使用两个 1.0 版本。�
 
 [贡献及测试](CONTRIBUTING.md) · [设计调研](RESEARCH.md) · [CI](.github/workflows/verify.yml)
 
-当前内置模型验证消息和任务状态，无法评估真实运动安全性。Nav2 示例测量任务终态、耗时和最终位置误差，尚未在本项目 CI 中运行 Gazebo。后续计划包括轨迹与碰撞指标、基线对比、更多设备协议和资源调度。历史 [v0.1 流水线](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50777493376) 仅对应旧实现。
+当前内置模型验证消息和任务状态，无法评估真实运动安全性。Nav2 容器仿真单独运行，默认 CI 验证通信和控制算法。后续计划包括轨迹与碰撞指标、基线对比、更多设备协议和资源调度。历史 [v0.1 流水线](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50777493376) 仅对应旧实现。

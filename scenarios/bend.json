@@ -1,0 +1,7 @@
+{
+  "id": "gentle-left",
+  "timeoutMs": 90000,
+  "request": { "command": "navigate", "x": -0.5, "y": -0.38, "yaw": 0.16 },
+  "expected": { "status": "SUCCEEDED" },
+  "limits": { "positionErrorM": 0.20, "yawErrorRad": 0.25, "durationSec": 85 }
+}

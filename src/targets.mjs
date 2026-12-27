@@ -28,6 +28,9 @@ export function targets(mode, runId, config) {
       assert.ok([0, 1, 2].includes(qos));
       assert.ok(config.tls === undefined || typeof config.tls === 'boolean');
     } else assert.ok(Number.isInteger(rosDomainId) && rosDomainId >= 0 && rosDomainId <= 232);
+    if (config.expectedPlugin !== undefined) {
+      assert.ok(transport === 'nav2' && typeof config.expectedPlugin === 'string' && config.expectedPlugin.length);
+    }
     if (transport === 'nav2') {
       for (const v of [config.action, config.frame, config.baseFrame ?? 'base_link'])
         assert.ok(typeof v === 'string' && v);
@@ -48,6 +51,7 @@ export function targets(mode, runId, config) {
       'frame',
       'baseFrame',
       'useSimTime',
+      'expectedPlugin',
     ];
     assert.ok(
       Object.keys(config).every((k) => allowed.includes(k)),
