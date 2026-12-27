@@ -6,6 +6,7 @@ function displayMode(){
  $('switch').textContent=sceneView?'切换俯视图':gl?'切换三维图':'当前设备仅支持俯视图'
 }
 displayMode()
+for(const id of ["front","whole","switch","path"])$(id).disabled=!gl
 $('switch').onclick=()=>{sceneView=gl&&!sceneView;displayMode();draw()}
 $('front').onclick=()=>{closeup=true;dist=11;el=.26;az=-1.82;sceneView=!!gl;displayMode();draw()}
 $('whole').onclick=()=>{closeup=false;dist=53;el=.54;az=-1.1;sceneView=!!gl;displayMode();draw()}
@@ -73,6 +74,13 @@ if(gl){
   gl.uniform1f(u.distanceCam,dist)
   gl.uniform3fv(u.target,closeup?[x,y,1.15]:[nx-11*C(jet),ny-11*S(jet),2])
   for(let args of parts[r.case])item(block,...args)
+  if($('path').checked){
+   gl.uniform1f(u.shadow,0)
+   for(let i=1;i<reference.length;i+=2){
+    const [x0,y0]=reference[i-1], [x1,y1]=reference[i]
+    item(block,[(x0+x1)/2,(y0+y1)/2,.035],[Math.hypot(1,y1-y0),.19,.01],[.17,.96,.84],Math.atan2(y1-y0,1))
+   }
+  }
   const dark=[.055,.07,.08],yellow=[1,.58,.04]
   for(const shadow of [1,0]){
   gl.uniform1f(u.shadow,shadow)
@@ -83,7 +91,7 @@ if(gl){
   for(const [pos,size,color] of data.body)item(block,local(...pos),size,shadow?[.085,.12,.15]:color,t)
   for(const side of [-1,1]){
    for(const dx of [0,2.36]){
-    const yaw=t+(dx&&f?f.steering:0)
+    const yaw=t+(dx&&f?(f.frontAngles?.[side===1?0:1]??f.steering):0)
     item(wheelMesh,local(dx,side*1.06,.445),[.445,.155,.445],dark,yaw)
     item(wheelMesh,local(dx,side*1.06,.445),[.26,.16,.26],[.55,.66,.7],yaw)
    }

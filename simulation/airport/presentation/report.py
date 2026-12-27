@@ -39,20 +39,35 @@ def load_mesh(path):
     return base64.b64encode(data).decode()
 
 
-def html(root, runs):
-    data = dict(runs=runs, parts=PARTS, meshes={}, apron={})
-    for run in runs:
+def attach_scan(run, path):
+    scan = json.loads((path / "scan.json").read_text())
+    index = next(
+        (i for i, f in enumerate(run["frames"])
+         if f.get("sensorTime") is not None
+         and abs(f["sensorTime"] - scan["stamp"]) <= 0.015),
+        None,
+    )
+    if index is None or not {"angleMin", "step", "ranges"} <= scan.keys():
+        raise ValueError("Incomplete or unsynchronized scan")
+    image = base64.b64encode((path / "camera.png").read_bytes()).decode()
+    run.update(scan=scan, beams=len(scan["ranges"]), captureIndex=index,
+               image="data:image/png;base64," + image)
+
+
+def html(root, runs, rows=()):
+    data = dict(runs=[dict(run) for run in runs], parts=PARTS, meshes={}, apron={})
+    data["failures"] = [row["case"] for row in rows if row["result"] == "ERROR"]
+    for run in data["runs"]:
         path = root / run["case"]
         sdf = ET.parse(path / "airport.sdf")
         data["apron"][run["case"]] = list(
             boxes(sdf.find(".//model[@name='apron']/link"))
         )
         if (path / "scan.json").exists():
-            run["capture"] = json.loads((path / "scan.json").read_text())["stamp"]
-            run["image"] = (
-                "data:image/png;base64,"
-                + base64.b64encode((path / "camera.png").read_bytes()).decode()
-            )
+            try:
+                attach_scan(run, path)
+            except (KeyError, TypeError, ValueError, OSError):
+                run["snapshotWarning"] = True
         run["handling"] = {}
         for phase in ("capture", "release"):
             record = path / (phase + ".json")
@@ -71,5 +86,33 @@ def html(root, runs):
         (HERE / "report.html")
         .read_text()
         .replace("__VIEWER__", (HERE / "viewer.js").read_text())
+        .replace("__TELEMETRY__", (HERE / "telemetry.js").read_text())
         .replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
     )
+
+
+def rebuild(root):
+    """Re-render a local batch without changing its original evidence or verdict."""
+    rows = json.loads((root / "summary.json").read_text())["results"]
+    runs = []
+    for row in rows:
+        case = row["case"]
+        if not case.isidentifier():
+            raise ValueError("Invalid case directory")
+        record = root / case / "run.json"
+        if record.exists():
+            run = json.loads(record.read_text())
+            if run["case"] != case:
+                raise ValueError("Case mismatch")
+            runs.append(dict(run, passed=row["passed"]))
+    output = root / "review.html"
+    output.write_text(html(root, runs, rows), encoding="utf-8")
+    return output
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Rebuild an archived airport report")
+    parser.add_argument("batch", type=Path)
+    print(rebuild(parser.parse_args().batch))

@@ -7,6 +7,7 @@ import sys
 import subprocess
 from dataclasses import asdict
 import json
+from .verify import crossing_complete
 from ..adapters.world import world, OFFSET, STEP
 from ..algorithms.planning import GOAL, STANDS, apron, plan, sweep
 from ..adapters.rtk import SimulatedRTK
@@ -121,7 +122,8 @@ def mission(stack, case, root, data):
                 (10, 255, 60),
                 1,
             )
-        cv2.imwrite(str(out / "camera.png"), img)
+        if not cv2.imwrite(str(out / "camera.png"), img):
+            raise OSError("Could not save camera evidence")
 
     guard = Guard(
         angles=(5, 10) if case == "angle" else (15, 32),
@@ -129,7 +131,7 @@ def mission(stack, case, root, data):
     )
     report["limits"] = guard.limits
     crossing = Crossing()
-    worst = (1e6, "", "")
+    worst = None
     last = 0.0
     stopped = False
     actual_speed = 0.0
@@ -240,9 +242,11 @@ def mission(stack, case, root, data):
                 hold=hold,
                 v=actual_speed,
                 steering=delta,
+                frontAngles=rig.front_angles,
                 truth=degrees(t - a),
                 camera=hits,
                 command=command,
+                target=target,
                 sensorTime=None if stale else rgb[0],
                 estimate=angle,
                 load=load,
@@ -279,7 +283,9 @@ def mission(stack, case, root, data):
                 > 0.02
             ):
                 raise RuntimeError("second worker pose failed to update")
-        worst = min(worst, gap)
+        # This sweep covers the interval starting at the recorded pose.
+        frames[-1]["sweep"] = gap
+        worst = gap if worst is None else min(worst, gap)
         if (
             hypot(
                 rig.observed_person[0] - new_person[0],
@@ -291,8 +297,14 @@ def mission(stack, case, root, data):
         if gap[0] <= 0:
             status = "COLLISION"
             break
+    # A collision or the iteration limit can end the run between control samples.
+    x, y, t, _, _, _, nx, ny, a = rig.state
+    if "sweep" in frames[-1]:
+        report["endPose"] = rig.state
+        report["endTime"] = round(frames[-1]["time"] + 0.2, 2)
     error = hypot(nx - (GOAL - OFFSET), ny - goal)
-    ok = status == expected and worst[0] > 0 and errors and max(errors) < 2
+    ok = (status == expected and worst is not None and worst[0] > 0
+          and errors and max(errors) < 2)
     if expected == "ARRIVED":
         ok = (
             ok
@@ -306,6 +318,7 @@ def mission(stack, case, root, data):
             and stopped
             and dual >= 3
             and true_confirmations >= 3
+            and crossing_complete(frames)
             and crossing.seen
             and not crossing.hold
         )

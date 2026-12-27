@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 from . import assets
 from .application.mission import CASES
@@ -46,21 +47,28 @@ def summarize(root, rows):
             indent=2,
         )
     )
-    (root / "index.html").write_text(html(root, replay))
+    (root / "index.html").write_text(html(root, replay, rows))
 
 
-def run_case(cmd, log):
-    # Terminate controller_server too if its parent stops making progress.
+def run_case(cmd, log, timeout=540, grace=3):
+    # The launch group can outlive its leader, including after normal exit.
     with subprocess.Popen(
         cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
     ) as proc:
         try:
-            status = proc.wait(timeout=540)
-            if status:
+            status = proc.wait(timeout=timeout)
+            if status not in (0, 1):
                 raise subprocess.CalledProcessError(status, cmd)
+            return status
         finally:
             try:
                 os.killpg(proc.pid, signal.SIGTERM)
+                deadline = time.monotonic() + grace
+                while time.monotonic() < deadline:
+                    proc.poll()
+                    os.killpg(proc.pid, 0)
+                    time.sleep(0.05)
+                os.killpg(proc.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
 
@@ -82,7 +90,7 @@ def main():
         row = {"case": case, "passed": False, "result": "ERROR"}
         with (root / (case + ".log")).open("w") as log:
             try:
-                run_case(
+                status = run_case(
                     [
                         sys.executable,
                         "-m",
@@ -101,9 +109,14 @@ def main():
                     check=True,
                 )
                 row = json.loads((root / case / "run.json").read_text())
-                verify(root / case, row)
+                if status == 0:
+                    verify(root / case, row)
+                elif row["passed"]:
+                    raise ValueError("Exit status disagrees with record")
+                # Exit 1 with a complete failed record is a mission verdict.
+
                 del row["frames"], row["objects"]
-            except (subprocess.SubprocessError, ValueError, OSError) as err:
+            except (subprocess.SubprocessError, ValueError, OSError, KeyError, TypeError) as err:
                 row = {"case": case, "passed": False, "result": "ERROR"}
                 print(err, file=log)
         print(case, row["result"], row["passed"], flush=True)

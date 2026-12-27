@@ -104,11 +104,12 @@ class Fixes(unittest.TestCase):
             (path / "capture.json").write_text(
                 json.dumps([dict(phase="LOCKED", wheels=0.18)])
             )
-            start = dict(time=0, fix=list(pose))
+            start = dict(time=0, fix=list(pose), v=0, truth=0, load=1)
             stop = dict(
-                time=0.2, fix=None, rtkReason="NOT_FIXED", trip="RTK", command=0
+                time=0.2, v=0, truth=0, load=1, fix=None, rtkReason="NOT_FIXED", trip="RTK", command=0
             )
-            data = dict(case="rtk_loss", result="RTK", frames=[start, stop], commands=1)
+            data = dict(case="rtk_loss", result="RTK", frames=[start, stop], commands=1,
+                        peakKN=1, maxAngle=0)
             verify(path, data)
             stop["command"] = 1
             with self.assertRaisesRegex(ValueError, "motion"):

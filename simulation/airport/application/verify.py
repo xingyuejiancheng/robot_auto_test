@@ -14,6 +14,34 @@ def require(valid, message):
         raise ValueError(message)
 
 
+def verify_telemetry(run):
+    frames = run["frames"]
+    for i, f in enumerate(frames):
+        require(f["time"] == round(i * 0.2, 2), "control sample time")
+        require(math.isfinite(f["v"]) and f["v"] >= 0, "invalid speed")
+    require(max(f["load"] for f in frames) == run["peakKN"], "load peak mismatch")
+    require(max(abs(f["truth"]) for f in frames) == run["maxAngle"], "angle peak mismatch")
+    if not any("target" in f or "sweep" in f for f in frames):
+        return  # Archived reports predate per-interval protection records.
+    gaps = []
+    for i, f in enumerate(frames):
+        target = f.get("target")
+        require(target is not None and 0 <= target <= 2.2, "invalid protected speed")
+        if f["hold"] or f["trip"]:
+            require(target == 0, "motion target during hold or trip")
+        if f["warnings"]:
+            require(target <= 1.45, "warning speed limit")
+        advanced = i < len(frames) - 1 or "endPose" in run
+        require(("sweep" in f) == advanced, "missing or unexpected sweep")
+        if advanced:
+            gap = f["sweep"]
+            require(len(gap) == 3 and math.isfinite(gap[0]), "invalid sweep")
+            gaps.append(gap)
+    require(min(gaps, default=None) == run["clearance"], "clearance mismatch")
+    if run["passed"]:
+        require(gaps and min(gaps)[0] > 0, "unsafe clearance")
+
+
 def verify(folder, run):
     frames = run["frames"]
     if run["result"] == "BLOCKED":
@@ -22,6 +50,7 @@ def verify(folder, run):
         )
         return
     require(frames and run["commands"] > 0, "missing navigation data")
+    verify_telemetry(run)
     with (folder / "rtk.jsonl").open() as stream:
         observations = iter(stream)
         rx = Receiver()
@@ -71,21 +100,19 @@ def verify(folder, run):
             "unsafe release",
         )
     if run["case"] == "crossing":
-        require(
-            any(len(f["pending"]) >= 2 and f["v"] < 0.01 for f in frames),
-            "no stationary dual hold",
-        )
-        # The first person clearing must leave the second person's brake active.
-        dual = next(i for i, f in enumerate(frames) if len(f["pending"]) >= 2)
-        tail = frames[dual:]
-        first = next((i for i, f in enumerate(tail) if len(f["pending"]) < 2), None)
-        require(
-            first is not None
-            and len(tail[first]["pending"]) == 1
-            and tail[first]["hold"],
-            "premature departure",
-        )
-        require(not frames[-1]["pending"], "uncleared crossing")
+        require(crossing_complete(frames), "missing dual hold or premature departure")
+
+
+def crossing_complete(frames):
+    """Both workers must be held at rest before clearing one at a time."""
+    dual = next((i for i, f in enumerate(frames)
+                 if len(f["pending"]) >= 2 and f["hold"] and f["v"] < 0.01), None)
+    if dual is None:
+        return False
+    first = next((f for f in frames[dual:] if len(f["pending"]) < 2), None)
+    return (first is not None and len(first["pending"]) == 1
+            and all(f["hold"] == bool(f["pending"]) for f in frames)
+            and not frames[-1]["pending"])
 
 
 if __name__ == "__main__":

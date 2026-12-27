@@ -23,7 +23,7 @@ docker compose -f simulation/compose.yaml run --rm nav airport
 docker compose -f simulation/compose.yaml run --rm nav airport crossing load
 ```
 
-镜像基于 Jazzy + Harmonic。启动后关闭外部网络。已有带编译工具、OpenCV、Gazebo 和 Nav2 的旧版开发镜像时，可用 `docker compose -f simulation/offline.yaml run --rm nav airport` 挂载新版源码。启动器检测到镜像控制器与源码不一致会在临时目录重建插件。直接在已安装依赖的 Jazzy 容器中可执行 `bash examples/gazebo.sh airport`。保证同一 ROS_DOMAIN_ID 内只有一个机场任务。
+镜像基于 Jazzy + Harmonic。启动后关闭外部网络。已有带编译工具、OpenCV、Gazebo 和 Nav2 的旧版开发镜像时，可用 `docker compose -f simulation/offline.yaml run --rm nav airport` 挂载新版源码。启动器检测到镜像控制器与源码不一致会在临时目录重建插件。直接在已安装依赖的 Jazzy 容器中可执行 `bash simulation/run.sh airport`。保证同一 ROS_DOMAIN_ID 内只有一个机场任务。
 
 ## 七组回归
 
@@ -41,6 +41,22 @@ docker compose -f simulation/compose.yaml run --rm nav airport crossing load
 - 常规预警和报警分别为 15° / 32° 与 36 / 72 kN。预警限速 1.45 m/s，低于预警值的 88% 解除。报警锁停至新任务。力传感器水平合力不代表结构应力、疲劳寿命或适航限值。
 - 在 results/airport.随机串 中打开 index.html。WebGL 可切换抱轮近景和整机视角，俯视可查看碰撞包络。识别按钮定位一帧带框的 Gazebo RGB 快照，随附 scan.json 保存同一时刻距离数据。三维展示按位姿重建，轮胎转动与行人动作简化。打开某个场景目录的 airport.sdf 只能查看初始布置。
 - 每个批次写入 JUnit、summary.json、原始 run.json 和各进程日志，失败或超时返回非零。常规 GitHub CI 运行几何、保护和 MPPI 测试。完整场景回归在仿真容器运行。
+
+## 交互回放与排查
+
+每批完成后用浏览器打开 `results/airport.随机串/index.html`。报告内嵌数据、模型与脚本，可离线使用。页面展示已记录的任务，拖动或变速只影响播放。浏览器缺少 WebGL 时自动使用俯视图。
+
+1. 先看批次对比。点场景名切换。验收通过表示结果符合测试预期，包括故障场景按要求锁停。运行或校验失败的日志名显示在顶部。封路没有行驶帧，展开候选路线可看筛除时的几何间距，筛除也可能由偏角条件触发。
+2. 选双人横穿，点“开始让行”或“让行停稳”。对比 Nav2 指令、保护后目标、轮速计和仿真实测速度。检查待放行 ID 从两个减为一个时车辆是否仍保持停车。目标速度作用于下一段，实测速度来自刚结束的 0.2 s 区间。
+3. 切换三维规划线、全机、抱轮近景或俯视包络。俯视图蓝色短线按跟踪速度外推 1 s。点“查看相机识别帧”可对照保存的一帧 RGB 和激光俯视图。扫描和图像时间差不超过 15 ms，空白处表示没有有效回波。相机确认数按识别候选统计，批次双人同帧数按真值匹配统计。
+4. 拖动曲线或进度条，点击事件定位预警、锁停、峰值、最小间距和终态。用左右键逐帧，焦点在页面空白处时按空格播放或暂停。角度和载荷虚线是该任务的测试阈值。RTK 失效后误差曲线留空。
+5. 导出当前场景 CSV 逐帧分析。时间为任务秒，位置为机场局部坐标，航向从局部 X 轴逆时针计，转向指令为单轨模型目标，左右前轮角取自 Gazebo 转向关节。原始记录中 `target` 为保护后的速度目标（m/s），`sweep` 为从该帧起一个仿真段的保守间距下界（m）、部件、障碍物。未推进的末帧没有该值。发生扫掠冲突或超时时，若末次推进后没有新控制采样，报告单列段末后轴位置，原始记录用 `endPose` 和 `endTime` 保存终点。地勤模型每 0.2 s 更新位置，扫掠计算在两次位置间做线性插值。负下界提示可能重叠，不能据此认定发生了物理接触。
+
+保留完整批次目录时，可在项目根目录运行以下命令为旧记录生成 `review.html`，不覆盖原始报告。旧数据缺少的字段显示为破折号或空列。此命令仅重新展示已有判定，不会重新执行验收。
+
+```sh
+python3 -m simulation.airport.presentation.report results/airport.随机串
+```
 
 ## 定位、报文复算与接收机检查
 

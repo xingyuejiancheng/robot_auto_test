@@ -134,6 +134,10 @@ class Rig:
         )
         self.encoder = (distance - getattr(self, "distance", distance)) / (20 * STEP)
         self.distance = distance
+        self.front_angles = [
+            self.joints["steer_" + side + "_joint"].position(ecm)[0]
+            for side in ("l", "r")
+        ]
         self.joint = self.joints["nose"].position(ecm)[0]
 
     def advance(self, v, d, person, dt=0.2, ramp=0.45):
