@@ -2,6 +2,10 @@
 
 用同一份 JSON 场景复测 ROS 2 和 MQTT 设备，在 CI 中按车型和版本分组执行。Node.js 24 管理步骤、超时、断言和证据，Python 负责通信。项目采用 [MIT](LICENSE) 许可，示例均使用合成数据。
 
+## 机场牵引回归
+
+[跑道 09 至 A12 / B07 的联合仿真](docs/airport.md)复用 `aircraft_angle_detection` 的牵引车、双发客机和前轮点云估计算法。在 Gazebo 中通过双铰接车组验证 MPPI 跟踪、翼尖扫掠、横穿让行、前轮偏转和牵引载荷保护。先按文档准备配套资产，再运行 `docker compose -f simulation/compose.yaml run --rm nav airport`。仅供仿真。
+
 ## 四轮阿克曼底盘
 
 [四轮模型、仿真与验收说明](docs/ackermann.md)。Gazebo 原生转向系统驱动两只后轮、两只前轮独立转向。先做底盘几何测试，再由 Nav2 控制车辆，比较轮式里程计、地图定位和世界位姿。

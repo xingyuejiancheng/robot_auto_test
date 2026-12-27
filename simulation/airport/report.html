@@ -1,0 +1,116 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>牵引任务复盘 · RWY 09</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08151f;color:#e5f0f5;font:15px system-ui,sans-serif}
+main{max-width:1190px;margin:auto;padding:24px}header,nav,.controls,.meters{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:25px;margin:6px 0}small,p{color:#9cb7c7;line-height:1.65}
+button,select{background:#183242;color:inherit;border:1px solid #325263;padding:9px 14px;border-radius:7px;cursor:pointer}
+button[aria-pressed=true],#play{background:#62e2bf;color:#07221d}nav{margin:16px 0;gap:6px}
+canvas{background:#112735;width:100%;display:block;border-radius:12px}#graph{margin:10px 0}
+.controls{margin:12px 0}input{flex:auto;min-width:100px;accent-color:#62e2bf}
+.meters>div{padding:14px;flex:1;min-width:145px;background:#112735;border-radius:10px}
+strong{font:600 21px ui-monospace,monospace;display:block;margin-top:5px}
+#state{font-size:17px}#note{color:#bed3df}label{cursor:pointer}#safe{accent-color:#62e2bf}
+@media(max-width:620px){main{padding:10px}.meters{gap:5px}.meters>div{padding:9px}h1{font-size:21px}button{padding:7px}}
+</style>
+<main><header><div><small>RWY 09　 /　 GAZEBO HARMONIC　 ·　 MPPI</small><h1>机场牵引任务复盘</h1></div>
+<label><input id="safe" type="checkbox" checked> 显示车组碰撞包络</label></header>
+<nav id="tabs"></nav><canvas id="map" width="1440" height="810"></canvas>
+<div class="controls"><button id="play">播放</button><input id="seek" type="range" value="0" min="0" aria-label="任务时间">
+<span id="clock"></span><select id="rate" aria-label="播放速度"><option>1</option><option selected>4</option><option>10</option></select> 倍速</div>
+<section class="meters"><div><small>任务状态</small><strong id="state"></strong></div><div><small>车速 · m/s</small><strong id="speed"></strong></div>
+<div><small>前轮估计 / 真值 · °</small><strong id="wheel"></strong></div><div><small>关节水平力 · kN</small><strong id="force"></strong></div></section>
+<canvas id="graph" width="1440" height="185"></canvas><div id="note"></div>
+<p>俯视回放使用仿真位姿和传感器记录。虚线为候选中选定的路线，亮线为实测后轴轨迹。蓝绿色曲线为机轮估计角，橙色为牵引载荷。红色标记表示报警，黄色表示预警。阈值仅用于仿真，机轮角取相对机身的角度。</p></main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id),ctx=$('map').getContext('2d'),g=$('graph').getContext('2d')
+const names={arrival:'A12 常规牵引',crossing:'B07 行人横穿',closed:'通道封闭',angle:'机轮偏转',load:'载荷越限',blind:'点云丢失'}
+const labels={LOAD:'载荷',ANGLE:'轮角',SENSOR:'感知失效',CLEARANCE:'净空不足'}
+let r,idx=0,playing=false,last=0
+function box(x,y,w,h,fill,edge){
+ if(fill){ctx.fillStyle=fill;ctx.fillRect(x-w/2,y-h/2,w,h)}
+ if(edge){ctx.strokeStyle=edge;ctx.lineWidth=.2;ctx.strokeRect(x-w/2,y-h/2,w,h)}
+}
+function label(x,y,s,color='#cedde4',size=2.8){
+ ctx.save();ctx.translate(x,y);ctx.scale(1,-1);ctx.fillStyle=color;ctx.font='bold '+size+'px sans-serif';ctx.textAlign='center';ctx.fillText(s,0,0);ctx.restore()
+}
+function at(p,i,fn){ctx.save();ctx.translate(p[i],p[i+1]);ctx.rotate(p[i+2]);fn();ctx.restore()}
+function trace(path,color,dashes=[]){
+ ctx.beginPath();for(let p of path)ctx.lineTo(p[0],p[1]);ctx.strokeStyle=color;ctx.setLineDash(dashes);ctx.lineWidth=.47;ctx.stroke();ctx.setLineDash([])
+}
+function draw(){
+ const f=r.frames[idx],p=f?.pose||[0,0,0,-1.44,0,0,-6.44,0,0],goal=r.goal[1]
+ ctx.setTransform(5.7,0,0,-5.7,295,405);box(75,0,260,150,'#162f3d')
+ for(let x=-50;x<200;x+=10)box(x,0,.07,144,'#254452')
+ for(let y=-70;y<=70;y+=10)box(75,y,260,.07,'#254452')
+ box(-10,0,82,44,'#0d202d')
+ for(let x=-48;x<30;x+=10)box(x,0,5,.38,'#74929f')
+ for(let sign of [-1,1]){
+  const y=32*sign
+  box(-10,21*sign,82,.22,'#74929f')
+  box(142,y,54,38,null,goal==y?'#64e2c1':'#527486')
+  box(122,y,76,.28,'#d59e4a');box(153.56,y,.4,6,'#ffcf62')
+  for(let j=-5;j<=5;j++)box(116,y+j*1.45,4,.55,'#496371')
+  label(156,y+12,sign==1?'A12':'B07',goal==y?'#64e2c1':'#86a9b9',4)
+ }
+ label(-30,12,'RWY 09','#8ca7b2',4);label(-9,58,'牵引起点   →   '+r.stand,'#bce1e8',4)
+ const desc={terminal:'航站楼',hangar:'机库',cargo:'货物',stairs:'登机梯',tanker:'油罐车',bus:'摆渡车',belt:'传送带',barrier:'围挡',closed:'封闭'}
+ for(const [n,x,y,l,w] of r.objects){
+  box(x,y,l,w,n=='closed'?'#c35248':'#425569','#8fa5b4');label(x,y+(w>9?0:w/2+1.4),desc[n])
+ }
+ if(r.route){
+  const [start,len]=r.route
+  trace(Array.from({length:161},(_,x)=>{let u=Math.max(0,Math.min(1,(x-start)/len));return [x,goal*u**3*(10-15*u+6*u*u)]}),'#80c9d7',[1,1])
+  trace(r.frames.slice(0,idx+1).map(t=>t.pose),'#63ebc1')
+ }
+ at(p,6,()=>{
+  ctx.fillStyle='#c7dce6';ctx.beginPath()
+  for(const [x,y] of [[-9,0],[-17,17.6],[-19,17.6],[-15,0],[-19,-17.6],[-17,-17.6]])ctx.lineTo(x,y)
+  ctx.fill();box(-29,0,2.8,13,'#8caec4')
+  ctx.beginPath();ctx.ellipse(-14,0,19,2.1,0,0,2*Math.PI);ctx.fillStyle='#f5f9fb';ctx.fill()
+  for(const y of [-5.6,5.6])box(-10,y,4,2,'#5da4c5')
+  box(-29,0,5,1.5,'#2383b4');box(1.9,0,1,2.6,'#265476')
+ })
+ at(p,3,()=>{box(-2.5,0,5,.38,'#ffc252');box(-5,0,.8,1.4,'#141c23')})
+ at(p,0,()=>{box(1.1,0,5.2,2.8,'#ffbb46');box(2,0,1.4,2.15,'#112b38')})
+ if($('safe').checked)for(let [i,n,x,l,w] of data.parts)at(p,i,()=>box(x,0,l,w,'#6adac015','#71c5b6'))
+ if(f){
+  ctx.beginPath();ctx.arc(...f.person,.87,0,7);ctx.fillStyle='#ff7e48';ctx.fill()
+  for(let d of f.detections){box(...d,3,3,null,'#ffb845');label(d[0],d[1]+3,'行人候选','#ffba76')}
+ }
+ label(-28,-58,r.passed?'✓  场景验收通过':'×  场景验收失败',r.passed?'#71e6c6':'#ff8878',3.6)
+ box(-30,-63,10,.4,'#779aa9');label(-20,-64,'10 m','#779aa9',2.5)
+ const alarm=f?.trip,warning=f?.warnings.length
+ $('state').style.color=alarm?'#ff8b7e':warning||f?.hold?'#ffcb69':'#62e2bf'
+ $('state').textContent=!f?'无路可行 · 拒绝出发':alarm?labels[alarm]+'报警':f.hold?'行人让行':idx==r.frames.length-1?r.result=='ARRIVED'?'已到位':r.result:warning?f.warnings.map(n=>labels[n]).join('/')+'预警':'正常'
+ $('speed').textContent=f?f.v.toFixed(2):'—';$('force').textContent=f?f.load.toFixed(1):'—'
+ $('wheel').textContent=f?(f.estimate?.toFixed(1)??'失效')+' / '+f.truth.toFixed(1):'—'
+ $('clock').textContent=f?f.time.toFixed(1)+' / '+r.frames.at(-1).time+' s':'—';$('seek').value=idx
+ g.clearRect(0,0,1440,185)
+ if(!f)return
+ const x=i=>20+i*1400/Math.max(1,r.frames.length-1)
+ for(const [key,color,base,scale] of [['estimate','#64e2c1',85,3.3],['load','#f8b958',169,1.6]]){
+  g.strokeStyle=color;g.lineWidth=2;g.beginPath()
+  r.frames.forEach((s,i)=>{if(s[key]!=null)g.lineTo(x(i),base-s[key]*scale)})
+  g.stroke()
+ }
+ r.frames.forEach((s,i)=>{g.fillStyle=s.trip?'#f57866':s.hold?'#7fbbdd':s.warnings.length?'#ffd159':'transparent';g.fillRect(x(i),4,1400/r.frames.length+1,6)})
+ g.fillStyle='#f8ffff';g.fillRect(x(idx),0,2,185)
+}
+function pause(){playing=false;$('play').textContent='播放'}
+function select(run){
+ pause();r=run;idx=0
+ for(const el of $('tabs').children)el.setAttribute('aria-pressed',el.dataset.name===r.case)
+ $('seek').max=Math.max(0,r.frames.length-1);$('play').disabled=!r.frames.length
+ $('note').textContent='筛掉 '+r.rejected.length+' 条路线　'+(r.frames.length?
+ (r.result==='ARRIVED'?'前轮停位误差 '+(100*r.noseError).toFixed(1)+' cm　':'')+'最小包络间距下界 '+r.clearance[0].toFixed(2)+' m　轮角预警 / 报警 '+r.limits.ANGLE.join(' / ')+'°　载荷预警 / 报警 '+r.limits.LOAD.join(' / ')+' kN':'全部路线受阻')
+ draw()
+}
+for(const run of data.runs){let el=document.createElement('button');el.textContent=names[run.case];el.dataset.name=run.case;el.onclick=()=>select(run);$('tabs').append(el)}
+$('safe').onchange=draw;$('seek').oninput=e=>{pause();idx=+e.target.value;draw()}
+$('play').onclick=()=>{if(playing)return pause();if(idx===r.frames.length-1)idx=0;playing=true;last=performance.now();$('play').textContent='暂停'}
+function animate(t){if(playing&&t-last>=200/+$('rate').value){last=t;idx++;draw();if(idx>=r.frames.length-1)pause()}requestAnimationFrame(animate)}
+if(data.runs.length){select(data.runs.find(t=>t.case==='crossing')||data.runs[0]);requestAnimationFrame(animate)}
+else $('note').textContent='无有效数据，请检查运行日志。'
+</script></html>

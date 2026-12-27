@@ -2,3 +2,4 @@ results/
 fleet-results/
 __pycache__/
 gazebo.log
+simulation/airport/inputs/

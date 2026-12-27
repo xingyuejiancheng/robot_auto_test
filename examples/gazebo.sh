@@ -7,6 +7,10 @@ export AMENT_PREFIX_PATH="/opt/regression:$AMENT_PREFIX_PATH"
 export LD_LIBRARY_PATH="/opt/regression/lib:$LD_LIBRARY_PATH"
 export ROS_DOMAIN_ID=31 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 export LIBGL_ALWAYS_SOFTWARE=1 GZ_PARTITION="regression_$$" LP_NUM_THREADS=2
+if [[ ${1:-} == airport ]]; then
+  shift
+  exec python3 -m simulation.airport.batch "$@"
+fi
 vehicle=tb3
 if [[ ${1:-} == ackermann ]]; then
   shift

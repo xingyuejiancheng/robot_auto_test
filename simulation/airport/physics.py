@@ -1,0 +1,88 @@
+"""Synchronous DART simulation using the Gazebo Harmonic Python API."""
+
+from math import atan, tan, hypot
+from gz import sim8 as gz
+from gz.transport13 import Node
+from gz.msgs10.wrench_pb2 import Wrench
+from gz.math7 import Pose3d
+from .world import BASE, TRACK, R, STEP
+
+
+class Rig:
+    def __init__(self, sdf, person):
+        self.force = self.speed = self.peak = 0.0
+        self.stamp = -1.0
+        self.bus = Node()
+        self.bus.subscribe(Wrench, "/airport/load", self.load)
+        self.fixture = gz.TestFixture(str(sdf))
+        self.fixture.on_pre_update(self.before)
+        self.fixture.on_post_update(self.after)
+        self.fixture.finalize()
+        self.server = self.fixture.server()
+        self.links = {}
+        self.cmd = 0.0, 0.0
+        self.person = person
+        self.tick = 0
+        self.advance(0, 0, self.person, 0.5)
+
+    def load(self, msg):
+        self.force = hypot(msg.force.x, msg.force.y)
+        self.peak = max(self.peak, self.force)
+        self.stamp = msg.header.stamp.sec + 1e-9 * msg.header.stamp.nsec
+
+    def before(self, info, ecm):
+        if not self.links:
+            world = gz.World(gz.world_entity(ecm))
+            self.walker = gz.Model(world.model_by_name(ecm, "walker"))
+            self.worker = gz.Link(self.walker.canonical_link(ecm))
+            model = gz.Model(world.model_by_name(ecm, "tow"))
+            for name in ("tug", "bar", "jet"):
+                self.links[name] = gz.Link(model.link_by_name(ecm, name))
+            self.joints = {
+                name: gz.Joint(model.joint_by_name(ecm, name))
+                for name in (
+                    "rear_l_spin",
+                    "rear_r_spin",
+                    "steer_l_joint",
+                    "steer_r_joint",
+                    "nose",
+                    "hitch",
+                )
+            }
+            for joint in self.joints.values():
+                joint.enable_position_check(ecm)
+        if self.tick % 20 == 0:
+            self.walker.set_world_pose_cmd(ecm, Pose3d(*self.person, 0, 0, 0, 0))
+        speed, delta = self.cmd
+        self.speed += max(-0.8 * STEP, min(self.ramp * STEP, speed - self.speed))
+        v = self.speed
+        k = tan(delta) / BASE
+        for side, sign in [("l", 1), ("r", -1)]:
+            scale = 1 - sign * k * TRACK / 2
+            self.joints["rear_" + side + "_spin"].set_velocity(ecm, [v * scale / R])
+            servo = self.joints["steer_" + side + "_joint"]
+            current = (servo.position(ecm) or [0])[0]
+            servo.set_velocity(
+                ecm, [min(0.45, max(-0.45, 12 * (atan(k * BASE / scale) - current)))]
+            )
+
+    def after(self, info, ecm):
+        self.tick += 1
+        if self.tick % 20:
+            return
+        poses = [link.world_pose(ecm) for link in self.links.values()]
+        self.state = tuple(
+            coord for p in poses for coord in (p.pos().x(), p.pos().y(), p.rot().yaw())
+        )
+        p = self.worker.world_pose(ecm).pos()
+        self.observed_person = (p.x(), p.y())
+        self.joint = self.joints["nose"].position(ecm)[0]
+
+    def advance(self, v, d, person, dt=0.2, ramp=0.45):
+        self.ramp = ramp
+        self.peak = 0.0
+        self.cmd = v, d
+        self.person = person
+        if not self.server.run(True, round(dt / STEP), False):
+            raise RuntimeError("Gazebo did not complete tick")
+        return self.state
