@@ -7,7 +7,7 @@ import sys
 import subprocess
 from dataclasses import asdict
 import json
-from .verify import crossing_complete
+from .verify import crossing_complete, verify_pushback, verify_telemetry
 from ..adapters.world import world, OFFSET, STEP
 from ..algorithms.planning import GOAL, STANDS, apron, plan, sweep
 from ..adapters.rtk import SimulatedRTK
@@ -32,7 +32,14 @@ def run(case, root, data):
 
     os.environ["GZ_PARTITION"] = "airport_" + uuid.uuid4().hex
     with ExitStack() as stack:
-        result = mission(stack, case, root, data)
+        if case in CASES:
+            result = mission(stack, case, root, data)
+        else:
+            from .pushback import mission as pushback
+            result = pushback(stack, case, root, data, handling)
+    if result.get("pushback") and result["passed"]:
+        verify_telemetry(result)
+        verify_pushback(result)
     if result["passed"] and result["result"] == "ARRIVED":
         result["release"] = handling(root / case, "release")
     return result
@@ -365,6 +372,6 @@ if __name__ == "__main__":
     result = run(case, Path(root), Path(data))
     (Path(root) / case / "run.json").write_text(json.dumps(result, allow_nan=False))
     print(
-        {k: v for k, v in result.items() if k not in ("objects", "frames")}, flush=True
+        {k: v for k, v in result.items() if k not in ("objects", "frames", "reference", "gearReference")}, flush=True
     )
     sys.exit(0 if result["passed"] else 1)

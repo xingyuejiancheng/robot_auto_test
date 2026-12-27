@@ -14,7 +14,9 @@ from ..algorithms.vehicle import BASE, TRACK, R, OFFSET
 
 
 class Rig:
-    def __init__(self, sdf, person, second=None):
+    def __init__(self, sdf, person, second=None, pushback=False):
+        self.pushback = pushback
+        self.tail = None
         self.second = second
         self.force = self.speed = self.peak = 0.0
         self.stamp = -1.0
@@ -23,6 +25,8 @@ class Rig:
         self.rgb = self.scan = None
         self.bus.subscribe(Image, "/airport/rgb", self.image)
         self.bus.subscribe(LaserScan, "/airport/scan", self.laser)
+        if pushback:
+            self.bus.subscribe(LaserScan, "/airport/tail", self.tail_scan)
         self.fixture = gz.TestFixture(str(sdf))
         self.fixture.on_pre_update(self.before)
         self.fixture.on_post_update(self.after)
@@ -51,7 +55,14 @@ class Rig:
             tuple(msg.ranges),
         )
 
+    def tail_scan(self, msg):
+        stamp = msg.header.stamp
+        self.tail = (stamp.sec + stamp.nsec * 1e-9, msg.angle_min,
+                     msg.angle_step, tuple(msg.ranges))
+
     def close(self):
+        if self.pushback:
+            self.bus.unsubscribe("/airport/tail")
         for topic in ("load", "scan", "rgb"):
             self.bus.unsubscribe("/airport/" + topic)
         self.server = None
@@ -90,7 +101,8 @@ class Rig:
                 self.other.set_world_pose_cmd(ecm, Pose3d(*self.second, 0, 0, 0, 0))
             self.walker.set_world_pose_cmd(ecm, Pose3d(*self.person, 0, 0, 0, 0))
         speed, delta = self.cmd
-        self.speed += max(-0.8 * STEP, min(self.ramp * STEP, speed - self.speed))
+        lower, upper = (-self.ramp, .8) if self.speed < 0 or speed < 0 else (-.8, self.ramp)
+        self.speed += max(lower * STEP, min(upper * STEP, speed - self.speed))
         v = self.speed
         # Limit steering travel at the physics tick. Instantaneous rear-wheel
         # differential commands can otherwise twist the cradle before the servo moves.
@@ -119,6 +131,8 @@ class Rig:
         self.state = (x, y, t, x - OFFSET * cos(t), y - OFFSET * sin(t), t, nx, ny, a)
         if self.tick % 40 == 0:
             self.sensor_pose = self.state[:3]
+            if self.pushback:
+                self.sensor_joint = self.joints["nose"].position(ecm)[0]
         p = self.worker.world_pose(ecm).pos()
         self.observed_person = (p.x(), p.y())
         if self.second:
@@ -155,6 +169,8 @@ class Rig:
                 and self.scan
                 and self.rgb[0] >= self.tick * STEP - 0.11
                 and abs(self.rgb[0] - self.scan[0]) < 0.01
+                and (not self.pushback or
+                     (self.tail and abs(self.tail[0]-self.rgb[0]) < .01))
                 and self.stamp >= self.tick * STEP - 0.03
             ):
                 break

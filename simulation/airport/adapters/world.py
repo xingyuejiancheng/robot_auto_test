@@ -1,7 +1,7 @@
 """Harmonic fixture. +x runs along runway 09. Origin is the tug rear axle."""
 
 from pathlib import Path
-from math import pi
+from math import cos, pi, sin
 import gzip
 import xml.etree.ElementTree as ET
 
@@ -161,7 +161,7 @@ def convoy(data, out):
     return "".join(parts) + "</model>"
 
 
-def world(data, out, obstacles=(), person=(110, -30), second=None):
+def world(data, out, obstacles=(), person=(110, -30), second=None, start=None):
     out.mkdir(exist_ok=True, parents=True)
     scenery = block("ground", 70, 0, -0.15, 300, 184, 0.3, ".24 .29 .32")
 
@@ -232,6 +232,25 @@ def world(data, out, obstacles=(), person=(110, -30), second=None):
     <model name="apron"><static>true</static><link name="pavement">{scenery}</link></model>
     {person_model}{convoy(data,out)}</world></sdf>"""
     root = ET.fromstring(xml)
+    if start is not None:
+        tow = root.find(".//model[@name='tow']")
+        tow.find("pose").text = f"{start[0]} {start[1]} .002 0 0 0"
+        jet = tow.find("link[@name='jet']")
+        jet.find("pose").text = f"{-OFFSET} 0 0 0 0 {start[8]}"
+        for sign, side in [(1, "l"), (-1, "r")]:
+            yaw = start[8]
+            x = -OFFSET - MAIN*cos(yaw) - sign*3.9*sin(yaw)
+            y = -MAIN*sin(yaw) + sign*3.9*cos(yaw)
+            tow.find(f"link[@name='main_{side}']/pose").text = f"{x} {y} .6 0 0 {yaw}"
+        # Virtual aircraft-mounted scanner covers the tail and both flanks.
+        sensor = ET.fromstring(ET.tostring(tow.find(".//sensor[@name='apron_lidar']")))
+        sensor.set("name", "tail_lidar")
+        sensor.find("pose").text = f"-33 0 1.14 0 0 {pi}"
+        sensor.find("topic").text = "/airport/tail"
+        sensor.find(".//samples").text = "1441"
+        sensor.find(".//min_angle").text = str(-pi)
+        sensor.find(".//max_angle").text = str(pi)
+        jet.append(sensor)
     ET.indent(root)
     ET.ElementTree(root).write(file)
     return file.resolve()

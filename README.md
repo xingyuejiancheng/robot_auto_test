@@ -17,6 +17,8 @@
 
 ## 机场无杆牵引
 
+[飞机推出与双向作业](docs/pushback.md)新增十个 Gazebo 场景，覆盖左右 90° 转弯、机尾让行、折叠保护和停稳换向。使用 `airport pushback` 运行新场景，`airport all` 运行全部 17 组。
+
 在关闭跑道上将飞机牵引至 A12 或 B07。Gazebo 台架验证抱轮举升，双天线 RTK 仿真报文提供牵引车定位。Nav2 NavigateToPose 调用机场规划插件和车组 MPPI，预测机身航向、机轮偏角、载荷及翼尖扫掠。激光与 RGB 联合跟踪两名地勤人员。七组回归覆盖到位、双人让行、封路、偏角、过载、相机丢帧和 RTK 浮点解。每批输出三维回放、原始报文和 JUnit。
 
 从仓库根目录执行。先按[准备步骤](docs/airport.md#准备和运行)校验配套客机模型，再构建镜像。需要 Docker Compose v2 和 Python 3.10+。

@@ -4,7 +4,9 @@ const deg=x=>x*180/Math.PI
 const errorCm=f=>f.fix?100*Math.hypot(f.pose[0]-f.fix[0],f.pose[1]-f.fix[1]):null
 const confirmed=f=>f.camera.filter(h=>h.score>0||h.hog).length
 const channels={
- speed:[['实测',f=>f.v],['Nav2',f=>f.command],['保护后目标',f=>f.target],['轮速计',f=>f.encoder]],
+ yaw:[['牵引车',f=>deg(f.pose[2])],['飞机',f=>deg(f.pose[8])]],
+ gear:[['主轮参考偏差',f=>f.mainError]],
+ speed:[['实测',f=>f.v],['控制指令',f=>f.command],['保护后目标',f=>f.target],['轮速计',f=>f.encoder]],
  angle:[['编码器',f=>f.estimate],['真值',f=>f.truth]],
  load:[['水平载荷',f=>f.load]],
  gap:[['本段下界',f=>f.sweep?.[0]]],
@@ -32,14 +34,15 @@ function eventsFor(frames){
  const add=(i,title)=>events.push({i,title})
  frames.forEach((f,i)=>{
   const before=frames[i-1]
+  if(f.direction&&before?.direction!==f.direction)add(i,f.direction<0?'开始推出':'切换牵引')
   if(f.trip&&f.trip!==before?.trip)add(i,(labels[f.trip]||f.trip)+'锁停')
   for(const key of f.warnings)if(!before?.warnings.includes(key))add(i,labels[key]+'预警')
   for(const key of before?.warnings||[])if(!f.warnings.includes(key))add(i,labels[key]+'预警解除')
   if(f.hold!==!!before?.hold)add(i,f.hold?'开始让行':'解除让行')
-  if(f.hold&&before?.hold&&f.pending.length!==before.pending.length){
+  if(!f.direction&&f.hold&&before?.hold&&f.pending.length!==before.pending.length){
    add(i,'待放行 '+f.pending.length+' 人')
   }
-  if(f.hold&&f.v<.01&&(!before?.hold||before.v>=.01))add(i,'让行停稳')
+  if(f.hold&&Math.abs(f.v)<.01&&(!before?.hold||Math.abs(before.v)>=.01))add(i,'让行停稳')
   if(confirmed(f)>=2&&(!before||confirmed(before)<2))add(i,'相机确认 ≥ 2')
  })
  for(const [title,get] of [['载荷峰值',f=>f.load],['最大绝对偏角',f=>Math.abs(f.truth)],['最小间距',f=>-f.sweep?.[0]]]){
@@ -62,6 +65,7 @@ function prepareTelemetry(){
   append($('events'),'button',fmt(r.frames[i].time,1)+' s · '+title).onclick=()=>jump(i)
  }
  if(empty)$('events').textContent='规划拒绝出发，无行驶记录。可在下方查看候选路线。'
+ $('routes').parentElement.hidden=!!r.pushback
  $('routes').replaceChildren()
  for(const [[start,length],part,obj,gap] of r.rejected){
   append($('routes'),'p','起点 '+start+' m · 过渡段 '+length+' m · '+parts[part]+' / '+obstacles[obj]+' · 间距下界 '+fmt(gap)+' m')
@@ -76,7 +80,7 @@ function prepareTelemetry(){
   btn.onclick=()=>{select(run);$('tabs').scrollIntoView()}
   const result=append(row,'td',run.passed?'通过':'失败')
   result.style.color=run.passed?palette[0]:'#ff8878'
-  for(const text of [run.expected+' / '+run.result,fmt(run.frames.at(-1)?.time,1),fmt(run.maxAngle),fmt(run.peakKN),fmt(run.clearance?.[0]),fmt(100*run.rtkRms),run.dualFrames??'—'])append(row,'td',text)
+  for(const text of [run.expected+' / '+run.result,fmt(run.frames.at(-1)?.time,1),fmt(run.maxAngle),fmt(run.peakKN),fmt(run.clearance?.[0]),fmt(100*run.rtkRms),run.result==='ARRIVED'?fmt(100*run.noseError):'—',run.result==='ARRIVED'?fmt(run.headingError):'—',run.dualFrames??'—'])append(row,'td',text)
  }
 }
 function renderTelemetry(f){
@@ -88,19 +92,25 @@ function renderTelemetry(f){
  const row=(name,value)=>append(append(panel,'div',name),'b',value)
  if(f){
   const [x,y,t,,,,nx,ny,a]=f.pose
+  if(r.pushback){
+   row('作业段 '+(f.leg+1),f.direction<0?'反向推出':'正向牵引')
+   row('本段剩余 · m',fmt(f.remaining))
+   row('主轮参考偏差 · m',fmt(f.mainError))
+  }
   row('后轴 X / Y · m',fmt(x)+' / '+fmt(y))
   row('后轴距目标 · m',fmt(Math.hypot(r.goal[0]-x,r.goal[1]-y)))
   row('前轮 X / Y · m',fmt(nx)+' / '+fmt(ny))
   row('车 / 机航向 · °',fmt(deg(t),1)+' / '+fmt(deg(a),1))
   row('转向指令 · °',fmt(deg(f.steering),1))
   if(f.frontAngles)row('左 / 右前轮 · °',f.frontAngles.map(v=>fmt(deg(v),1)).join(' / '))
-  row('Nav2 → 保护后 · m/s',fmt(f.command)+' → '+fmt(f.target))
+  row('指令 → 保护后 · m/s',fmt(f.command)+' → '+fmt(f.target))
   row('轮速计 · m/s',fmt(f.encoder))
   row('本段扫掠下界 · m',fmt(f.sweep?.[0]))
   if(f.sweep)row('最近部件 / 障碍',parts[f.sweep[1]]+' / '+obstacles[f.sweep[2]])
-  row('融合输入',f.sensorTime==null?'缺失或不同步':!f.fix?'定位无效':'可用')
-  row('激光候选 / 相机确认',f.detections.length+' / '+confirmed(f))
-  row('待放行目标',f.pending.map(id=>'#'+id).join(' ')||'无')
+  row(r.pushback?'机尾扫描':'融合输入',f.sensorTime==null?'缺失或不同步':!f.fix?'定位无效':'可用')
+  if(r.pushback)row('保护区',f.sensorTime==null?'未知':f.hold?'占用或等待清空':'无触发')
+  else row('激光候选 / 相机确认',f.detections.length+' / '+confirmed(f))
+  if(!r.pushback||r.case==='p07')row('待放行目标',f.pending.map(id=>'#'+id).join(' ')||'无')
   for(const tr of f.tracks)row('#'+tr.id+(tr.misses?' 预测':' 跟踪')+' · m/s',fmt(Math.hypot(tr.vx,tr.vy)))
  }else{
   row('筛除路线',r.rejected.length)
@@ -191,8 +201,8 @@ window.addEventListener('keydown',e=>{
  e.preventDefault()
 })
 $('csv').onclick=()=>{
- const rows=['time_s,x_m,y_m,tug_deg,jet_deg,steer_deg,command_mps,target_mps,speed_mps,encoder_mps,angle_deg,truth_deg,load_kN,rtk_cm,sweep_m,tracks,confirmed,hold,warnings,trip,left_deg,right_deg']
- for(const f of r.frames)rows.push([f.time,...f.pose.slice(0,2),deg(f.pose[2]),deg(f.pose[8]),deg(f.steering),f.command,f.target,f.v,f.encoder,f.estimate,f.truth,f.load,errorCm(f),f.sweep?.[0],f.tracks.length,confirmed(f),f.hold,f.warnings.join('|'),f.trip,...[0,1].map(i=>f.frontAngles?deg(f.frontAngles[i]):null)].join(','))
+ const rows=['time_s,x_m,y_m,tug_deg,jet_deg,steer_deg,command_mps,target_mps,speed_mps,encoder_mps,angle_deg,truth_deg,load_kN,rtk_cm,sweep_m,tracks,confirmed,hold,warnings,trip,left_deg,right_deg,leg,direction,remaining_m,main_error_m']
+ for(const f of r.frames)rows.push([f.time,...f.pose.slice(0,2),deg(f.pose[2]),deg(f.pose[8]),deg(f.steering),f.command,f.target,f.v,f.encoder,f.estimate,f.truth,f.load,errorCm(f),f.sweep?.[0],f.tracks.length,confirmed(f),f.hold,f.warnings.join('|'),f.trip,...[0,1].map(i=>f.frontAngles?deg(f.frontAngles[i]):null),f.leg,f.direction,f.remaining,f.mainError].join(','))
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv;charset=utf-8'}))
  a.download=r.case+'.csv'

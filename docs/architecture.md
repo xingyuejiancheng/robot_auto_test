@@ -40,6 +40,8 @@ flowchart TD
 
 ## 构建与依赖边界
 
+[推出任务](pushback.md)和前进牵引各有独立控制循环。两者共用机场批次、Gazebo 物理模型、RTK、台架、扫掠检查和回放。推出控制器在 Python 内采样带方向的空间轨迹，原有 Nav2 插件继续用于前进牵引。
+
 - [根目录 Compose](../compose.yaml)包含通信测试的 broker 和 runner。设备模拟器在 [simulators/](../simulators/) 中，只处理请求和自身状态。场景期望由引擎持有，验证器从原始事件重算结果。
 - [仿真 Compose](../simulation/compose.yaml)构建 nav 镜像，运行时关闭外部网络。新镜像内含构建时的代码和模型，宿主机映射结果目录。[离线配置](../simulation/offline.yaml)改为只读挂载工作区，单独挂载可写的 results。机场启动时核对插件源码清单，必要时临时编译。
 - [regression_mppi](../simulation/controller/plugin.xml) 是 ROS 包和共享库标识。`regression::Controller`、`regression::TowController`、`regression::ApronPlanner` 是 Nav2 按配置加载的插件名。仓库名称独立于这些运行时接口。通用 [mppi.hpp](../simulation/controller/mppi.hpp) 接收可选的牵引模型，[towing.hpp](../simulation/airport/algorithms/towing.hpp) 实现飞机几何和载荷代价。机场的算法、适配、应用和展示层见[详细架构](airport-architecture.md)。

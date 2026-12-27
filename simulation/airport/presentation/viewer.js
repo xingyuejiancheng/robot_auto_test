@@ -1,4 +1,5 @@
 const surface=$('scene'),gl=surface.getContext('webgl',{antialias:true})
+let tailView=false
 let sceneView=!!gl,render3,az=-1.1,el=.54,dist=53,closeup=false,anchor
 function displayMode(){
  surface.style.display=sceneView?'block':'none'
@@ -8,8 +9,9 @@ function displayMode(){
 displayMode()
 for(const id of ["front","whole","switch","path"])$(id).disabled=!gl
 $('switch').onclick=()=>{sceneView=gl&&!sceneView;displayMode();draw()}
-$('front').onclick=()=>{closeup=true;dist=11;el=.26;az=-1.82;sceneView=!!gl;displayMode();draw()}
-$('whole').onclick=()=>{closeup=false;dist=53;el=.54;az=-1.1;sceneView=!!gl;displayMode();draw()}
+$('rear').onclick=()=>{tailView=true;closeup=false;dist=32;el=.95;az=.35;sceneView=!!gl;displayMode();draw()}
+$('front').onclick=()=>{tailView=false;closeup=true;dist=11;el=.26;az=-1.82;sceneView=!!gl;displayMode();draw()}
+$('whole').onclick=()=>{tailView=false;closeup=false;dist=53;el=.54;az=-1.1;sceneView=!!gl;displayMode();draw()}
 surface.onpointerdown=e=>{surface.setPointerCapture(e.pointerId);anchor=[e.clientX,e.clientY]}
 surface.onpointerup=surface.onpointercancel=()=>anchor=null
 surface.onpointermove=e=>{if(anchor){az-=(e.clientX-anchor[0])*.009;el=Math.max(.07,Math.min(1.56,el+(e.clientY-anchor[1])*.009));anchor=[e.clientX,e.clientY];draw()}}
@@ -72,13 +74,30 @@ if(gl){
   gl.uniform3f(u.right,-S(dir),C(dir),0)
   gl.uniform3f(u.up,-S(el)*C(dir),-S(el)*S(dir),C(el))
   gl.uniform1f(u.distanceCam,dist)
-  gl.uniform3fv(u.target,closeup?[x,y,1.15]:[nx-11*C(jet),ny-11*S(jet),2])
+  gl.uniform3fv(u.target,tailView?[nx-33*C(jet),ny-33*S(jet),1]:closeup?[x,y,1.15]:[nx-11*C(jet),ny-11*S(jet),2])
   for(let args of parts[r.case])item(block,...args)
   if($('path').checked){
    gl.uniform1f(u.shadow,0)
    for(let i=1;i<reference.length;i+=2){
     const [x0,y0]=reference[i-1], [x1,y1]=reference[i]
-    item(block,[(x0+x1)/2,(y0+y1)/2,.035],[Math.hypot(1,y1-y0),.19,.01],[.17,.96,.84],Math.atan2(y1-y0,1))
+    item(block,[(x0+x1)/2,(y0+y1)/2,.035],[Math.hypot(x1-x0,y1-y0),.19,.01],[.17,.96,.84],Math.atan2(y1-y0,x1-x0))
+   }
+  }
+  if(r.pushback&&f){
+   gl.uniform1f(u.shadow,0)
+   const color=f.hold?[1,.22,.12]:[.15,.78,.9]
+   const mark=(dx,dy,length,width)=>item(block,
+    [nx+dx*C(jet)-dy*S(jet),ny+dx*S(jet)+dy*C(jet),.055],
+    [length,width,.04],color,jet)
+   for(const [cx,cy,length,width] of protectionAreas){
+    for(const side of [-1,1]){
+     mark(cx+side*length/2,cy,.14,width)
+     mark(cx,cy+side*width/2,length,.14)
+    }
+   }
+   if($('path').checked){
+    for(const [gx,gy] of r.gearReference)item(block,[gx,gy,.05],[.24,.24,.04],[.42,.55,1])
+    for(const [gx,gy] of f.prediction)item(block,[gx,gy,.09],[.32,.32,.06],[1,.58,.04])
    }
   }
   const dark=[.055,.07,.08],yellow=[1,.58,.04]

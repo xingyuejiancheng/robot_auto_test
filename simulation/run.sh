@@ -8,7 +8,8 @@ Usage: bash simulation/run.sh [stock|bicycle] [navigation|bend]
        bash simulation/run.sh ackermann drive
        bash simulation/run.sh ackermann [stock|bicycle] [navigation|bend|turn]
        bash simulation/run.sh airport [CASE ...]
-Defaults: stock navigation. Airport runs every case when none is specified.
+Defaults: stock navigation. Airport runs seven forward cases by default.
+Use airport pushback for ten bidirectional cases, airport all for all 17.
 See docs/airport.md for aircraft assets and case names.
 USAGE
 }

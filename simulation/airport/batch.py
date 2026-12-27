@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from . import assets
 from .application.mission import CASES
 from .application.verify import verify
+from .algorithms.pushback import CASES as PUSHBACK
 from .presentation.report import html
 
 
@@ -75,11 +76,16 @@ def run_case(cmd, log, timeout=540, grace=3):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("cases", nargs="*", help=", ".join(CASES))
+    parser.add_argument("cases", nargs="*", help=", ".join([*CASES, *PUSHBACK, "pushback", "all"]))
     args = parser.parse_args()
+    available = list(CASES) + list(PUSHBACK)
     cases = args.cases or list(CASES)
-    if not set(cases) <= CASES.keys() or len(set(cases)) != len(cases):
-        parser.error("Expected distinct cases from " + ", ".join(CASES))
+    if cases == ["pushback"]:
+        cases = list(PUSHBACK)
+    elif cases == ["all"]:
+        cases = available
+    if not set(cases) <= set(available) or len(set(cases)) != len(cases):
+        parser.error("Expected distinct cases from " + ", ".join([*CASES, *PUSHBACK, "pushback", "all"]))
     data = assets.prepare()
     Path("results").mkdir(exist_ok=True)
     root = Path(tempfile.mkdtemp(prefix="airport.", dir="results")).resolve()

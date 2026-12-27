@@ -27,6 +27,8 @@ docker compose -f simulation/compose.yaml run --rm nav airport crossing load
 
 ## 七组回归
 
+[飞机推出与双向作业](pushback.md)提供另外十组回归。仅运行下表用 `airport`，仅运行新场景用 `airport pushback`，合并运行用 `airport all`。
+
 | 参数 | 预期终态 | 验收 |
 |---|---|---|
 | arrival | ARRIVED | A12，Nav2 返回成功，停稳 |
