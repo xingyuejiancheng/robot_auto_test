@@ -1,4 +1,4 @@
-"""Project lidar clusters into the co-located RGB camera. No actor metadata."""
+"""Project lidar clusters into the rectified, level RGB camera. No actor metadata."""
 
 from pathlib import Path
 from math import cos, sin, isfinite, tan
@@ -7,35 +7,56 @@ from .vehicle import SCANNER_X, HFOV, HEIGHT
 from .safety import detect
 
 
-def cloud(pose, scan):
+def cloud(pose, scan, laser=None):
     _, start, step, ranges = scan
     x, y, a = pose
+    forward, left, yaw, near, far = SCANNER_X, 0.0, 0.0, 0.1, 44.95
+    if laser:
+        forward, left, yaw = laser["x"], laser["y"], laser["yaw"]
+        near, far = laser["min_range"], laser["max_range"]
+    x += forward * cos(a) - left * sin(a)
+    y += forward * sin(a) + left * cos(a)
+    a += yaw
     return [
         (
-            x + SCANNER_X * cos(a) + r * cos(a + start + i * step),
-            y + SCANNER_X * sin(a) + r * sin(a + start + i * step),
+            x + r * cos(a + start + i * step),
+            y + r * sin(a + start + i * step),
         )
         for i, r in enumerate(ranges)
-        if isfinite(r) and 0.1 < r < 44.95
+        if isfinite(r) and near < r < far
     ]
 
 
-def features(image, pose, point):
+def projection(shape, pose, point, camera=None):
+    h, w = shape[:2]
+    x, y, a = pose
+    forward, left, yaw, height = SCANNER_X, 0.0, 0.0, HEIGHT
+    fx = fy = w / (2 * tan(HFOV / 2))
+    cx, cy = w / 2, h / 2
+    if camera:
+        forward, left, yaw, height = (camera[k] for k in ("x", "y", "yaw", "height"))
+        fx, fy, cx, cy = (camera[k] for k in ("fx", "fy", "cx", "cy"))
+    dx = point[0] - x - forward * cos(a) + left * sin(a)
+    dy = point[1] - y - forward * sin(a) - left * cos(a)
+    a += yaw
+    z = dx * cos(a) + dy * sin(a)
+    if z < 2:
+        return None
+    u = cx + (dx * sin(a) - dy * cos(a)) * fx / z
+    left, right = round(u - 0.65 * fx / z), round(u + 0.65 * fx / z)
+    top, bottom = round(cy + (height - 1.98) * fy / z), round(cy + height * fy / z)
+    if 0 <= left < right <= w and 0 <= top < bottom <= h:
+        return [left, top, right, bottom]
+
+
+def features(image, pose, point, camera=None):
     import cv2
     import numpy as np
 
-    x, y, a = pose
-    dx, dy = point[0] - x, point[1] - y
-    z = dx * cos(a) + dy * sin(a) - SCANNER_X
-    if z < 2:
+    box = projection(image.shape, pose, point, camera)
+    if box is None:
         return None
-    h, w = image.shape[:2]
-    scale = w / (2 * tan(HFOV / 2) * z)
-    u = w / 2 + (dx * sin(a) - dy * cos(a)) * scale
-    left, right = round(u - 0.65 * scale), round(u + 0.65 * scale)
-    top, bottom = round(h / 2 + (HEIGHT - 1.98) * scale), round(h / 2 + HEIGHT * scale)
-    if left < 0 or right > w or bottom > h or top < 0:
-        return None
+    left, top, right, bottom = box
     crop = cv2.resize(
         image[top:bottom, left:right], (6, 12), interpolation=cv2.INTER_AREA
     )
@@ -43,7 +64,8 @@ def features(image, pose, point):
 
 
 class Fusion:
-    def __init__(self):
+    def __init__(self, calibration=None):
+        self.calibration = calibration or {}
         import numpy as np
 
         import cv2
@@ -57,10 +79,10 @@ class Fusion:
     def project(self, pose, scan, rgb, objects):
         import cv2
 
-        candidates = detect(cloud(pose, scan), objects)
+        candidates = detect(cloud(pose, scan, self.calibration.get("laser")), objects)
         hits = []
         for p in candidates:
-            roi = features(rgb, pose, p)
+            roi = features(rgb, pose, p, self.calibration.get("camera"))
             if roi is not None:
                 v, box = roi
                 # Reject flat regions, including uniform terminal facade returns.

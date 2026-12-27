@@ -1,0 +1,18 @@
+{
+  "platform": "real",
+  "survey": {"lat": null, "lon": null, "forward": null, "left": null, "heading_bias": null},
+  "timing": {"image_age": 0.23, "state_age": 0.12, "pair_skew": 0.015, "pose_skew": 0.06},
+  "limits": {"angles_deg": [null, null], "loads_kn": [null, null], "speed": null, "warning_speed": null, "braking": null, "latency": null},
+  "calibration": {
+    "laser": {"x": null, "y": null, "yaw": null, "min_range": null, "max_range": null},
+    "camera": {"x": null, "y": null, "yaw": null, "height": null, "width_px": null, "height_px": null, "fx": null, "fy": null, "cx": null, "cy": null},
+    "joint_name": "nose", "joint_zero_rad": null, "joint_sign": null,
+    "speed_scale": null, "load_zero_x_n": null, "load_zero_y_n": null
+  },
+  "topics": {
+    "rtk": "/tug/rtk_pair", "laser": "/scan", "camera": "/camera/image_rect_color",
+    "joint": "/joint_states", "speed": "/wheel/odom", "load": "/tug/wrench",
+    "wheel_estimate": ""
+  },
+  "frames": {"laser": "laser", "camera": "camera_optical", "speed": "base_link", "load": "cradle"}
+}

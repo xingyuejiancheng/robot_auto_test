@@ -97,7 +97,7 @@ def path_at(x, goal, route):
     )
 
 
-def plan(stand, objects):
+def plan(stand, objects, max_angle_deg=32):
     """Try the gentlest connectors first, reject collisions including wing sweep."""
     goal = STANDS[stand]
     rejected = []
@@ -108,7 +108,7 @@ def plan(stand, objects):
             ds = hypot(x - state[0], y - state[1])
             p = move(state, ds, atan((t - state[2]) * BASE / ds))
             gap, part, obj = sweep(state, p, objects)
-            if gap < 1.5 or abs(degrees(p[5] - p[8])) > 32:
+            if gap < 1.5 or abs(degrees(p[5] - p[8])) > max_angle_deg:
                 rejected.append([route, part, obj, round(gap, 2)])
                 break
             state = p

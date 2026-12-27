@@ -1,7 +1,7 @@
 """Closed-loop towing trial. Run from the repository root as a module."""
 
 from pathlib import Path
-from math import degrees, hypot, radians
+from math import degrees, hypot
 from contextlib import ExitStack
 import sys
 import subprocess
@@ -10,9 +10,9 @@ import json
 from ..adapters.world import world, OFFSET, STEP
 from ..algorithms.planning import GOAL, STANDS, apron, plan, sweep
 from ..adapters.rtk import SimulatedRTK
-from ..algorithms.rtk import Receiver, train_state
-from ..algorithms.safety import Guard
-from ..algorithms.tracking import Tracker, Crossing
+from ..algorithms.rtk import Receiver, Survey
+from .cycle import Cycle, Frame
+from .profile import SIM, load as load_profile
 from ..algorithms.perception import Fusion
 
 CASES = {
@@ -26,12 +26,12 @@ CASES = {
 }
 
 
-def run(case, root, data):
+def run(case, root, data, profile_path=SIM):
     import os, uuid
 
     os.environ["GZ_PARTITION"] = "airport_" + uuid.uuid4().hex
     with ExitStack() as stack:
-        result = mission(stack, case, root, data)
+        result = mission(stack, case, root, data, load_profile(profile_path, "sim"))
     if result["passed"] and result["result"] == "ARRIVED":
         result["release"] = handling(root / case, "release")
     return result
@@ -46,7 +46,7 @@ def handling(out, stage):
     return json.loads((out / (stage + ".json")).read_text())[-1]
 
 
-def mission(stack, case, root, data):
+def mission(stack, case, root, data, profile):
     from ..adapters.physics import Rig
     from ..adapters.navigation import Navigation
     import cv2
@@ -54,9 +54,10 @@ def mission(stack, case, root, data):
     stand, expected = CASES[case]
     goal = STANDS[stand]
     objects = apron(stand, case == "closed")
-    route, rejected = plan(stand, objects)
+    route, rejected = plan(stand, objects, profile["limits"]["angles_deg"][1])
     out = root / case
     out.mkdir(parents=True, exist_ok=True)
+    (out / "profile.json").write_text(json.dumps(profile, indent=2))
     person = (116.0, goal - 24.0)
     second = (121.0, goal - 31.0) if case == "crossing" else None
     file = world(data, out, objects, person, second)
@@ -77,13 +78,13 @@ def mission(stack, case, root, data):
         return dict(report, result="BLOCKED", passed=expected == "BLOCKED")
     report["captureState"] = handling(out, "capture")
     rig = Rig(file, person, second)
-    tracker = Tracker()
     dual = 0
     generic = 0
     stack.callback(rig.close)
     fusion = Fusion()
-    source = SimulatedRTK()
-    receiver = Receiver()
+    survey = Survey(**profile["survey"])
+    source = SimulatedRTK(survey)
+    receiver = Receiver(survey)
     trace = stack.enter_context((out / "rtk.jsonl").open("w"))
 
     def locate(now, floating=False):
@@ -96,7 +97,7 @@ def mission(stack, case, root, data):
         return fixes
 
     scan_pose, fix = locate(rig.tick * STEP)
-    nav = Navigation(out, objects, [route])
+    nav = Navigation(out, objects, [route], profile)
     stack.callback(nav.close)
     nav.start(fix, (GOAL, float(goal)))
     reason = None
@@ -123,14 +124,15 @@ def mission(stack, case, root, data):
             )
         cv2.imwrite(str(out / "camera.png"), img)
 
-    guard = Guard(
-        angles=(5, 10) if case == "angle" else (15, 32),
-        loads=(8, 20) if case == "load" else (36, 72),
-    )
+    cycle = Cycle(profile, fusion, objects, (GOAL, goal), nav)
+    guard, crossing = cycle.guard, cycle.crossing
+    # Fault injection changes guard thresholds only, never MPPI feasibility.
+    if case == "angle":
+        guard.limits["ANGLE"] = (5, 10)
+    if case == "load":
+        guard.limits["LOAD"] = (8, 20)
     report["limits"] = guard.limits
-    crossing = Crossing()
     worst = (1e6, "", "")
-    last = 0.0
     stopped = False
     actual_speed = 0.0
     errors = []
@@ -153,27 +155,27 @@ def mission(stack, case, root, data):
                 scan_pose, fix = locate(now, case == "rtk_loss" and k >= 40)
             except ValueError as exc:
                 reason = str(exc)
-                guard.trip = guard.trip or "RTK"
-        estimate = train_state(fix, angle, OFFSET)
         if not reason:
             distances.append(hypot(x - fix[0], y - fix[1]))
         # Drop the camera message at the input boundary to exercise fail-closed handling.
         rgb = None if case == "blind" and k >= 40 else rig.rgb
-        stale = (
-            not rgb
-            or not rig.scan
-            or abs(now - rig.stamp) > 0.12
-            or abs(now - rgb[0]) > 0.23
-            or abs(rig.scan[0] - rgb[0]) > 0.015
+        scan = rig.scan
+        frame = Frame(
+            now,
+            None if reason else fix,
+            scan_pose,
+            scan,
+            rgb,
+            rig.stamp,
+            angle,
+            load,
+            rig.encoder,
         )
-        guard.update(angle, load, stale)
-        candidates, hits = (
-            ([], [])
-            if stale or reason
-            else fusion.project(scan_pose, rig.scan, rgb[1], objects)
-        )
-        tracks = tracker.update(candidates)
-        predicted = [t.predict(dt) for t in tracks for dt in (0.0, 0.5, 1.0)]
+        decision = cycle.step(frame, speed_bound=rig.speed)
+        stale, candidates, hits = decision.stale, decision.candidates, decision.hits
+        tracks, hold = decision.tracks, decision.hold
+        command, delta, target = decision.command, decision.steering, decision.target
+        arrived = cycle.arrived
         confirmed = [p["position"] for p in hits if p["score"] > 0 or p["hog"]]
         generic += sum(h["hog"] for h in hits)
         if confirmed:
@@ -197,30 +199,18 @@ def mission(stack, case, root, data):
                 (out / "scan.json").write_text(
                     json.dumps(
                         dict(
-                            stamp=rig.scan[0],
-                            angleMin=rig.scan[1],
-                            step=rig.scan[2],
-                            ranges=[r if 0 < r <= 45 else None for r in rig.scan[3]],
+                            stamp=scan[0],
+                            angleMin=scan[1],
+                            step=scan[2],
+                            ranges=[r if 0 < r <= 45 else None for r in scan[3]],
                             detections=hits,
                         )
                     )
                 )
         elif k == 0 and not stale:
             save_frame([], rgb[1])
-        # Stop even on unclassified obstacles. Release requires a clear crossing.
-        hold = crossing.update(tracks, fix[0], goal)
         if hold and max(rig.speed, actual_speed) < 0.01:
             stopped = True
-        if not guard.trip and not arrived:
-            command, delta, arrived = nav.control(
-                fix, radians(-angle), rig.encoder, predicted
-            )
-        else:
-            command, delta = 0.0, last
-        last = delta
-        target = guard.limit(
-            command, delta, max(rig.speed, rig.encoder), estimate, objects, GOAL, hold
-        )
         new_person = person
         if case == "crossing" and x >= 94:
             rig.second = (second[0], min(goal + 27, second[1] + 0.28))
@@ -243,6 +233,7 @@ def mission(stack, case, root, data):
                 truth=degrees(t - a),
                 camera=hits,
                 command=command,
+                target=target,
                 sensorTime=None if stale else rgb[0],
                 estimate=angle,
                 load=load,
@@ -348,8 +339,8 @@ def mission(stack, case, root, data):
 
 
 if __name__ == "__main__":
-    case, root, data = sys.argv[1:]
-    result = run(case, Path(root), Path(data))
+    case, root, data, *profile = sys.argv[1:]
+    result = run(case, Path(root), Path(data), *profile)
     (Path(root) / case / "run.json").write_text(json.dumps(result, allow_nan=False))
     print(
         {k: v for k, v in result.items() if k not in ("objects", "frames")}, flush=True

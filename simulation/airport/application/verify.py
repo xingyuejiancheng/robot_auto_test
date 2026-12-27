@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import sys
 
-from ..algorithms.rtk import Receiver
+from ..algorithms.rtk import Receiver, Survey
 from ..algorithms.vehicle import LIFT
 
 
@@ -24,7 +24,12 @@ def verify(folder, run):
     require(frames and run["commands"] > 0, "missing navigation data")
     with (folder / "rtk.jsonl").open() as stream:
         observations = iter(stream)
-        rx = Receiver()
+        profile = folder / "profile.json"
+        rx = (
+            Receiver(Survey(**json.loads(profile.read_text())["survey"]))
+            if profile.exists()
+            else Receiver()
+        )
         reason = None
         for frame in frames:
             if not reason:

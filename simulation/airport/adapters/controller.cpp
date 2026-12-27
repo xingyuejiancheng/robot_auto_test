@@ -17,7 +17,7 @@ class TowController : public nav2_core::Controller {
   std::mutex mutex_;
   Observations::ConstSharedPtr observed_;
   std::unique_ptr<MPPI> solver_;
-  double offset_, main_, max_angle_, limit_=2.2;
+  double offset_, main_, max_angle_, limit_, max_speed_, tonnes_, warn_kn_, stop_kn_;
   Control last_{};
 
 public:
@@ -44,10 +44,24 @@ public:
       fixed_.push_back({map[i],map[i+1],map[i+2],map[i+3]});
     for(size_t i=0;i<parts.size();i+=4)
       parts_.push_back({parts[i]!=0.,parts[i+1],parts[i+2],parts[i+3]});
+    auto positive=[&](std::string key) {
+      const auto param=name+"."+key;
+      if(!node->has_parameter(param)) node->declare_parameter(param,0.);
+      const double value=node->get_parameter(param).as_double();
+      if(!std::isfinite(value) || value<=0.) throw std::invalid_argument(param);
+      return value;
+    };
+    tonnes_=positive("tonnes");
+    warn_kn_=positive("load_warn_kn");
+    stop_kn_=positive("load_stop_kn");
+    if(warn_kn_>=stop_kn_) throw std::invalid_argument("Tow load thresholds");
+    limit_=max_speed_=positive("max_speed");
     Config cfg;
     cfg.dt=.2; cfg.horizon=16; cfg.samples=192;
-    cfg.wheelbase=model[0]; cfg.max_speed=2.2;
-    cfg.steering_noise=.042; cfg.temperature=.08; cfg.steering_rate=.22;
+    cfg.wheelbase=model[0]; cfg.max_speed=max_speed_;
+    cfg.steering_noise=.042; cfg.temperature=positive("temperature");
+    cfg.steering_rate=positive("steering_rate");
+    cfg.acceleration=positive("acceleration");
     solver_=std::make_unique<MPPI>(cfg);
     sub_=node->create_subscription<Observations>("airport/obstacles",1,
       [this](Observations::ConstSharedPtr msg){
@@ -59,7 +73,7 @@ public:
   void cleanup() override { sub_.reset(); solver_.reset(); tf_.reset(); route_.clear(); }
   void reset() override { last_={}; if(solver_) solver_->reset(); }
   void setSpeedLimit(const double &v,const bool &percent) override {
-    limit_=v==0?2.2:percent?v*.022:v;
+    limit_=v==0?max_speed_:percent?v*max_speed_/100.:v;
   }
   void setPlan(const nav_msgs::msg::Path &path) override {
     if(path.header.frame_id!="odom" || path.poses.empty())
@@ -96,6 +110,9 @@ public:
     last_.speed=std::max(0.,velocity.linear.x);
     trailer.speed=last_.speed;
     trailer.dt=.2;
+    trailer.tonnes=tonnes_;
+    trailer.warn_kn=warn_kn_;
+    trailer.stop_kn=stop_kn_;
     try {
       last_=solver_->solve(start,last_,preview,limit_,[](double,double){return 0.;},trailer);
     } catch(const std::runtime_error& e) {throw nav2_core::NoValidControl(e.what());}

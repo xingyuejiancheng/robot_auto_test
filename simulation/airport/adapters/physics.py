@@ -1,6 +1,6 @@
 """Synchronous DART simulation using the Gazebo Harmonic Python API."""
 
-from math import atan, tan, hypot, cos, sin
+from math import hypot, cos, sin
 from time import monotonic, sleep
 from gz.msgs10.image_pb2 import Image
 from gz.msgs10.laserscan_pb2 import LaserScan
@@ -10,7 +10,12 @@ from gz.transport13 import Node
 from gz.msgs10.wrench_pb2 import Wrench
 from gz.math7 import Pose3d
 from .world import STEP
-from ..algorithms.vehicle import BASE, TRACK, R, OFFSET
+from ..algorithms.vehicle import R, OFFSET, wheel_targets
+
+
+def seconds(stamp):
+    # Combine as integers before converting, so 1 s + 700 ms equals tick 340.
+    return (stamp.sec * 1_000_000_000 + stamp.nsec) / 1_000_000_000
 
 
 class Rig:
@@ -38,14 +43,14 @@ class Rig:
     def image(self, msg):
         stamp = msg.header.stamp
         self.rgb = (
-            stamp.sec + stamp.nsec * 1e-9,
+            seconds(stamp),
             np.frombuffer(msg.data, np.uint8).reshape(msg.height, msg.width, 3),
         )
 
     def laser(self, msg):
         stamp = msg.header.stamp
         self.scan = (
-            stamp.sec + stamp.nsec * 1e-9,
+            seconds(stamp),
             msg.angle_min,
             msg.angle_step,
             tuple(msg.ranges),
@@ -60,7 +65,7 @@ class Rig:
     def load(self, msg):
         self.force = hypot(msg.force.x, msg.force.y)
         self.peak = max(self.peak, self.force)
-        self.stamp = msg.header.stamp.sec + 1e-9 * msg.header.stamp.nsec
+        self.stamp = seconds(msg.header.stamp)
 
     def before(self, info, ecm):
         if not self.links:
@@ -97,15 +102,11 @@ class Rig:
         self.steer += max(
             -0.11 * STEP, min(0.11 * STEP, 3.5 * (delta - self.steer) * STEP)
         )
-        k = tan(self.steer) / BASE
-        for side, sign in [("l", 1), ("r", -1)]:
-            scale = 1 - sign * k * TRACK / 2
-            self.joints["rear_" + side + "_spin"].set_velocity(ecm, [v * scale / R])
+        for side, (spin, steer) in zip(("l", "r"), wheel_targets(v, self.steer)):
+            self.joints["rear_" + side + "_spin"].set_velocity(ecm, [spin])
             servo = self.joints["steer_" + side + "_joint"]
             current = (servo.position(ecm) or [0])[0]
-            servo.set_velocity(
-                ecm, [min(0.45, max(-0.45, 12 * (atan(k * BASE / scale) - current)))]
-            )
+            servo.set_velocity(ecm, [min(0.45, max(-0.45, 12 * (steer - current)))])
 
     def after(self, info, ecm):
         self.tick += 1

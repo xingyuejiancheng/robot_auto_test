@@ -15,6 +15,7 @@ struct Towing {
 
   // Speed and mass in m/s and tonnes. A non-positive dt selects geometry-only planning.
   double speed=0., dt=0., tonnes=50., margin=.25, peak_kn=0.;
+  double warn_kn=36., stop_kn=72.;
 
   double step(Pose from, Pose tug) {
     const double ds=distance(from,tug);
@@ -27,9 +28,9 @@ struct Towing {
       // acceleration from the changing aircraft heading, resolved in the body frame.
       const double next=ds/dt;
       const double kn=tonnes*std::hypot((next-speed)/dt, next*dyaw/dt);
-      if (!std::isfinite(kn) || kn>=72.) return INFINITY;
+      if (!std::isfinite(kn) || kn>=stop_kn) return INFINITY;
       peak_kn=std::max(peak_kn,kn);
-      load_cost=.035*std::pow(kn/36.,2)+.8*std::pow(std::max(0.,kn-36.)/36.,2);
+      load_cost=.035*std::pow(kn/warn_kn,2)+.8*std::pow(std::max(0.,kn-warn_kn)/warn_kn,2);
       speed=next;
     }
     yaw+=dyaw;

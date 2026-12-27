@@ -14,6 +14,10 @@ inline void testTowing() {
   loaded.speed=1.;
   assert(loaded.step(origin,{.22,0,0})>0 && std::abs(loaded.peak_kn-25)<1e-8);
   assert(!std::isfinite(loaded.step(origin,{.30,0,0})));
+  auto derated=tow;
+  derated.dt=.2; derated.speed=1.;
+  derated.warn_kn=10.; derated.stop_kn=20.;
+  assert(!std::isfinite(derated.step(origin,{.22,0,0})));
   auto curved=tow;
   assert(curved.step(origin,{.3,0,.025})>0);
   assert(std::abs(curved.yaw+1.64*.025/13.6)<1.e-8);

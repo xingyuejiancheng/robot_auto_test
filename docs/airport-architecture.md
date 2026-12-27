@@ -1,6 +1,8 @@
 # 机场无杆牵引系统架构
 
-任务从关闭的 RWY 09 牵引起点出发，把飞机双前轮送到 A12 或 B07 停止线。只允许车组前进。**导航使用双天线 RTK 固定解与真北航向。** 当前闭环由 Gazebo 生成带噪声的接收机报文，实机接口仅用于只读检查。所有尺寸、质量、噪声和阈值都是仿真假设。
+任务从关闭的 RWY 09 牵引起点出发，把飞机双前轮送到 A12 或 B07 停止线。只允许车组前进。**导航使用双天线 RTK 固定解与真北航向。** 当前闭环由 Gazebo 生成带噪声的接收机报文，实机接口仅用于只读检查。下文中的尺寸、质量、噪声和阈值均为默认仿真配置。
+
+[实车迁移指南](airport-migration.md)给出了两套 launch、ROS 消息约定、标定方法和试验顺序。仿真与实车通过 [Frame 和 Cycle](../simulation/airport/application/cycle.py) 共用测量与保护逻辑。实车任务不注入虚拟地图、机位或 Nav2 控制器。
 
 [运行与验收](airport.md) · [项目入口](../README.md) · [机场代码](../simulation/airport/)
 
@@ -11,6 +13,7 @@
 | 通用回归 | [run.mjs](../run.mjs)、[fleet.mjs](../fleet.mjs)、[transport.py](../transport.py) | Node.js 管理 JSON 场景、超时与断言，Python 对接 ROS 2 和 MQTT | 设备会话、证据、报告 |
 | 仿真运行时 | [compose.yaml](../simulation/compose.yaml)、[gazebo.sh](../examples/gazebo.sh) | ROS 2 Jazzy、Gazebo Harmonic、Nav2 与 C++ 插件。分流 TurtleBot3、阿克曼底盘和机场任务 | 对应仿真进程 |
 | 机场应用 | [batch.py](../simulation/airport/batch.py)、[mission.py](../simulation/airport/application/mission.py)、[tow.xml](../simulation/airport/application/tow.xml) | 按机位选路，控制阶段切换、传感器有效性、故障注入、动作结果及验收 | 目标、控制请求、任务终态 |
+| 实车观测 | [real.launch.py](../simulation/airport/launch/real.launch.py)、[sensors.py](../simulation/airport/adapters/sensors.py)、[shadow.py](../simulation/airport/application/shadow.py) | 只读 ROS 传感器、标定和同步、可选 WheelEstimate 对照 | 诊断与配对帧 JSONL |
 | 纯算法 | [algorithms](../simulation/airport/algorithms/)、[mppi.hpp](../simulation/controller/mppi.hpp) | 坐标解算、碰撞几何、机轮角度、载荷估计、视觉分类、多目标跟踪、限速和采样优化 | 后轴位姿、候选轨迹、障碍、保护决策 |
 | Gazebo 适配 | [world.py](../simulation/airport/adapters/world.py)、[handling.py](../simulation/airport/adapters/handling.py)、[physics.py](../simulation/airport/adapters/physics.py)、[rtk.py](../simulation/airport/adapters/rtk.py) | 创建 SDF、运行 DART、施加执行器命令，生成接收机数据并采集传感器 | NMEA、轮速、关节角、力、激光、RGB、验收真值 |
 | Nav2 适配 | [navigation.py](../simulation/airport/adapters/navigation.py)、[planner.cpp](../simulation/airport/adapters/planner.cpp)、[controller.cpp](../simulation/airport/adapters/controller.cpp) | 启动并激活三个生命周期节点，转换 TF、动作、消息与算法结构 | 全局路径与带时戳的速度指令 |

@@ -25,7 +25,9 @@ from ..algorithms.planning import PARTS
 from ..algorithms.vehicle import BASE, OFFSET, MAIN
 
 
-def parameters(objects, connectors):
+def parameters(objects, connectors, profile):
+    limits = profile["limits"]
+    control = profile["control"]
     parts = []
     for i, _, x, l, w in PARTS:
         parts.extend(
@@ -43,7 +45,11 @@ def parameters(objects, connectors):
                 "failure_tolerance": 1.5,
                 "Tow": {
                     "plugin": "regression::TowController",
-                    "model": [BASE, OFFSET, MAIN, radians(32)],
+                    "model": [BASE, OFFSET, MAIN, radians(limits["angles_deg"][1])],
+                    "max_speed": float(limits["speed"]),
+                    "load_warn_kn": float(limits["loads_kn"][0]),
+                    "load_stop_kn": float(limits["loads_kn"][1]),
+                    **{key: float(value) for key, value in control.items()},
                     "parts": parts,
                     "boxes": [float(v) for obj in objects for v in obj[1:]],
                 },
@@ -80,7 +86,7 @@ def parameters(objects, connectors):
 
     tow = cfg["controller_server"]["ros__parameters"]["Tow"]
     planner = dict(
-        deepcopy(tow),
+        {key: deepcopy(tow[key]) for key in ("model", "parts", "boxes")},
         plugin="regression::ApronPlanner",
         connectors=[float(v) for route in connectors for v in route],
     )
@@ -124,9 +130,9 @@ def orient(q, a):
 
 
 class Navigation:
-    def __init__(self, out, objects, connectors):
+    def __init__(self, out, objects, connectors, profile):
         path = out / "nav2.yaml"
-        path.write_text(yaml.safe_dump(parameters(objects, connectors)))
+        path.write_text(yaml.safe_dump(parameters(objects, connectors, profile)))
         self.log = (out / "nav2.log").open("w")
         self.servers = {}
         for package, exe in [

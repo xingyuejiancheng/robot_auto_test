@@ -1,0 +1,7 @@
+{
+  "platform": "sim",
+  "survey": {"lat": 31.0, "lon": 118.0, "forward": 2.8, "left": 0.15, "heading_bias": 0.0},
+  "timing": {"image_age": 0.23, "state_age": 0.12, "pair_skew": 0.015, "pose_skew": 0.06},
+  "limits": {"angles_deg": [15, 32], "loads_kn": [36, 72], "speed": 2.2, "warning_speed": 1.45, "braking": 0.8, "latency": 0.4},
+  "control": {"tonnes": 50.0, "steering_rate": 0.22, "acceleration": 0.8, "temperature": 0.08}
+}

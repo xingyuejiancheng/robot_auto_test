@@ -11,6 +11,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from . import assets
 from .application.mission import CASES
+from .application.profile import SIM, load
 from .application.verify import verify
 from .presentation.report import html
 
@@ -68,7 +69,9 @@ def run_case(cmd, log):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("cases", nargs="*", help=", ".join(CASES))
+    parser.add_argument("--profile", type=Path, default=SIM)
     args = parser.parse_args()
+    load(args.profile, "sim")
     cases = args.cases or list(CASES)
     if not set(cases) <= CASES.keys() or len(set(cases)) != len(cases):
         parser.error("Expected distinct cases from " + ", ".join(CASES))
@@ -90,6 +93,7 @@ def main():
                         case,
                         root,
                         data,
+                        args.profile.resolve(),
                     ],
                     log,
                 )
