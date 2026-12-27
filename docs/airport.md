@@ -56,6 +56,8 @@ docker compose -f simulation/compose.yaml run --rm nav airport crossing load
 
 ```sh
 python3 -m simulation.airport.presentation.report results/airport.随机串
+# Docker 输出目录只读时指定可写文件
+python3 -m simulation.airport.presentation.report results/airport.随机串 --output review.html
 ```
 
 ## 定位、报文复算与接收机检查

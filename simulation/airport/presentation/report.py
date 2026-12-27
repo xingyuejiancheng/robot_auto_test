@@ -91,7 +91,7 @@ def html(root, runs, rows=()):
     )
 
 
-def rebuild(root):
+def rebuild(root, output=None):
     """Re-render a local batch without changing its original evidence or verdict."""
     rows = json.loads((root / "summary.json").read_text())["results"]
     runs = []
@@ -105,7 +105,9 @@ def rebuild(root):
             if run["case"] != case:
                 raise ValueError("Case mismatch")
             runs.append(dict(run, passed=row["passed"]))
-    output = root / "review.html"
+    output = output or root / "review.html"
+    if output.resolve() == (root / "index.html").resolve():
+        raise ValueError("Keep the original batch report")
     output.write_text(html(root, runs, rows), encoding="utf-8")
     return output
 
@@ -115,4 +117,6 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Rebuild an archived airport report")
     parser.add_argument("batch", type=Path)
-    print(rebuild(parser.parse_args().batch))
+    parser.add_argument("--output", type=Path, help="Write outside a read-only archive")
+    args = parser.parse_args()
+    print(rebuild(args.batch, args.output))
