@@ -1,42 +1,14 @@
-"""Synthetic apron scan, foreground clustering and independent safety limits."""
+"""Independent protection and lidar segmentation."""
 
-from math import cos, sin, sqrt, hypot, radians, isfinite
-
-
-def scan(state, objects, worker):
-    """Front 180 degree scanner. First returns from static boxes and a moving disc."""
-    x, y, a = state[:3]
-    x, y = x + 3.7 * cos(a), y + 3.7 * sin(a)
-    rx, ry = worker[0] - x, worker[1] - y
-    cloud = []
-    for i in range(-360, 361):
-        angle = a + radians(i / 4)
-        c, s = cos(angle), sin(angle)
-        depth = 35.0
-        for _, ox, oy, l, w in objects:
-            if abs(ox - x) > 35 + l / 2 or abs(oy - y) > 35 + w / 2:
-                continue
-            t1, t2 = sorted(
-                ((ox - x - l / 2) / (c or 1e-12), (ox - x + l / 2) / (c or 1e-12))
-            )
-            u1, u2 = sorted(
-                ((oy - y - w / 2) / (s or 1e-12), (oy - y + w / 2) / (s or 1e-12))
-            )
-            if max(t1, u1, 0) <= min(t2, u2, depth):
-                depth = max(t1, u1, 0)
-        along, side = c * rx + s * ry, c * ry - s * rx
-        if along > 0 and abs(side) <= 0.31:
-            depth = min(depth, along - sqrt(0.31**2 - side**2))
-        if 0 < depth < 35:
-            cloud.append((x + c * depth, y + s * depth))
-    return cloud
+from math import hypot, isfinite, sqrt
+from .planning import move, sweep
 
 
 def detect(cloud, objects):
     groups = []
     for x, y in cloud:
         if any(
-            abs(x - ox) <= l / 2 + 0.03 and abs(y - oy) <= w / 2 + 0.03
+            abs(x - ox) <= l / 2 + 0.15 and abs(y - oy) <= w / 2 + 0.15
             for _, ox, oy, l, w in objects
         ):
             continue
@@ -72,6 +44,30 @@ class Guard:
                 self.warnings.add(name)
             elif value < warn * 0.88:
                 self.warnings.discard(name)
+
+    def limit(self, command, delta, speed, state, objects, goal_x, hold):
+        if not (isfinite(command) and isfinite(delta)):
+            self.trip = self.trip or "SENSOR"
+            return 0.0
+        # Project a braking corridor along the current curvature.
+        predicted = state
+        for _ in range(6):
+            next_state = move(
+                predicted, (speed**2 / 1.6 + speed * 0.4 + 0.3) / 6, delta
+            )
+            if sweep(predicted, next_state, objects)[0] < 0.5:
+                self.trip = self.trip or "CLEARANCE"
+            predicted = next_state
+        remaining = goal_x - state[0]
+        target = min(
+            command,
+            1.45 if self.warnings else 2.2,
+            max(0, sqrt(max(0, 1.1 * (remaining - 0.04) + 0.11**2)) - 0.11),
+            max(0, 1.1 * remaining),
+        )
+        if self.trip or hold:
+            target = 0.0
+        return max(0.0, target)
 
 
 class Crossing:

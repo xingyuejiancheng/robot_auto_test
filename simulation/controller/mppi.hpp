@@ -20,6 +20,10 @@ inline double angle(double a) { return std::atan2(std::sin(a), std::cos(a)); }
 inline double distance(Pose p, Pose q) { return std::hypot(p.x-q.x, p.y-q.y); }
 
 // Kinematic bicycle model. The Nav2 interface uses yaw rate, not wheel angle.
+struct Solo {
+  double step(Pose, Pose) { return 0.; }
+};
+
 class MPPI {
   Config cfg;
   std::mt19937 rng;
@@ -51,9 +55,9 @@ public:
   double rate(Control u) const { return u.speed * std::tan(u.steering) / cfg.wheelbase; }
 
   // Grid returns 0..1 for traversable costs, infinity for blocked/unknown.
-  template<class Grid>
+  template<class Grid, class Trailer=Solo>
   Control solve(Pose start, Control previous, const std::vector<Pose>& path,
-                double speed_limit, Grid grid) {
+                double speed_limit, Grid grid, Trailer initial={}) {
     if (path.empty()) throw std::invalid_argument("Empty plan");
     const auto goal = path.back();
     const double vmax = std::clamp(speed_limit,0.,cfg.max_speed);
@@ -68,6 +72,7 @@ public:
                                   -cfg.max_steering,cfg.max_steering);
     double best = std::numeric_limits<double>::infinity();
     for (int i=0; i<cfg.samples; ++i) {
+      auto trailer=initial;
       auto p=start;
       auto last=previous;
       double cost=0;
@@ -80,8 +85,9 @@ public:
           std::clamp(std::clamp(d,last.steering-ds,last.steering+ds),
                      -cfg.max_steering,cfg.max_steering)};
         samples[i*cfg.horizon+j]=u;
+        const auto before=p;
         p=advance(p,u);
-        const double obstacle=grid(p.x,p.y);
+        const double obstacle=grid(p.x,p.y)+trailer.step(before,p);
         if (!std::isfinite(obstacle)) { cost=INFINITY; break; }
         double lateral=INFINITY, heading=0;
         for (auto q: path) {
@@ -116,8 +122,9 @@ public:
     for (auto& u: nominal) {
       u.speed/=sum;
       u.steering/=sum;
+      const auto before=p;
       p=advance(p,u);
-      if (!std::isfinite(grid(p.x,p.y))) {
+      if (!std::isfinite(grid(p.x,p.y)+initial.step(before,p))) {
         reset();
         throw std::runtime_error("Weighted trajectory blocked");
       }

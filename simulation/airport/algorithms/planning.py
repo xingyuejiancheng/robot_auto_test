@@ -1,15 +1,15 @@
 """Airport route library, articulated kinematics and conservative planar envelopes."""
 
 from math import atan, cos, hypot, sin, tan, ceil, degrees
-from .world import BASE, OFFSET, MAIN, BAR
+from .vehicle import BASE, OFFSET, MAIN
 
 GOAL = 160.0
 STANDS = {"A12": 32.0, "B07": -32.0}
-INITIAL = (0.0, 0.0, 0.0, -OFFSET, 0.0, 0.0, -OFFSET - BAR, 0.0, 0.0)
+INITIAL = (0.0, 0.0, 0.0, -OFFSET, 0.0, 0.0, -OFFSET, 0.0, 0.0)
 # Link pose index, part name, longitudinal centre, length, full width.
 PARTS = (
-    (0, "tug", 1.12, 5.2, 2.8),
-    (3, "drawbar", -2.5, 5.3, 0.36),
+    (0, "tug", 1.46, 4.9, 2.8),
+    (3, "cradle", 0, 2.12, 2.8),
     (6, "nosegear", 0, 1.2, 1.2),
     (6, "fuselage", -14.1, 38.6, 6.0),
     (6, "engines", -9.6, 5.6, 13.6),
@@ -77,15 +77,14 @@ def sweep(a, b, objects, person=None):
 
 
 def move(state, ds, delta):
-    x, y, t, _, _, b, _, _, a = state
+    x, y, t, _, _, _, _, _, a = state
     turn = ds * tan(delta) / BASE
-    # Hitch moves laterally when the rear axle rotates.
-    db = (ds * sin(t - b) - OFFSET * turn * cos(t - b)) / BAR
-    da = (ds * cos(t - b) + OFFSET * turn * sin(t - b)) * sin(b - a) / MAIN
+    # No lateral slip at the aircraft main gear. The cup rotates with the tug.
+    da = (ds * sin(t - a) - OFFSET * turn * cos(t - a)) / MAIN
     x, y = x + ds * cos(t + turn / 2), y + ds * sin(t + turn / 2)
-    t, b, a = t + turn, b + db, a + da
+    t, a = t + turn, a + da
     hx, hy = x - OFFSET * cos(t), y - OFFSET * sin(t)
-    return x, y, t, hx, hy, b, hx - BAR * cos(b), hy - BAR * sin(b), a
+    return x, y, t, hx, hy, t, hx, hy, a
 
 
 def path_at(x, goal, route):

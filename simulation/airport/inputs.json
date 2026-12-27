@@ -1,9 +1,6 @@
 {
   "revision": "2c7f29449ae6a601058954827e7759fef3a9b212a2cc598a90f0ab47ef14657a",
   "files": {
-    "ros_ws/src/tug_perception/tug_perception/estimator.py": "59ca1fdf2afb47c42b00c42bed61f316ffb4db9553bdea0d8fb74eea921eef05",
-    "ros_ws/src/tug_perception/tug_perception/geometry.py": "43e8ae02a04cb9df2d0c1b871d0f48394fa65754ebc71449dc5e30c8d5a60eca",
-    "ros_ws/src/tug_perception/tug_perception/scene.py": "ef77cde5de3d0488e450542167e1c694dc8cb2684853c2f6a7fec371950c25e4",
     "visualization/apron/assets/airliner/lod2-bare_metal.obj.gz": "56ae274c47884db3805147f9971ab4afdfab7782a9faede447b130cfac4d91f7",
     "visualization/apron/assets/airliner/lod2-beacon_red.obj.gz": "ba9a4c71f7c8bcfdadd7a6b4ddd4a62050715104788dc1dc484d4a40fefcb515",
     "visualization/apron/assets/airliner/lod2-cabin_window.obj.gz": "70f3e5d342d2e27ee50d420347a35f030b6808ed79ab2e2cb77701ffc08d4972",
@@ -22,15 +19,6 @@
     "visualization/apron/assets/airliner/lod2-strobe_white.obj.gz": "8a961a01cc708f3137d4ebd3c909841188f14917a56a1d542bbb8469f534b4d5",
     "visualization/apron/assets/airliner/lod2-tire.obj.gz": "143b467d5ac66490e878bb874898ad264cb31b7c4c62db45d74f82f5d14095dd",
     "visualization/apron/assets/airliner/lod2-well_primer.obj.gz": "cd461c286f53145ec610f3d830377dda80bb361dd44f1b12a737628277179ea2",
-    "visualization/apron/assets/airliner/lod2-wheel_hub.obj.gz": "3635b0ebee65bab709d913719c2700b867776a05ca482db257430820f4455b7e",
-    "visualization/apron/assets/tug-low-beacon.obj.gz": "2beb5e4b7db65a583e77706a8e32fe5db82d76916605a4c77731d2908a3bad69",
-    "visualization/apron/assets/tug-low-body.obj.gz": "e552a63e18a3f8819c781e0bba6b735f1fac954b9e8437fedc43784000f4620c",
-    "visualization/apron/assets/tug-low-chrome.obj.gz": "f238fc122bbf959b1832ea3d4038474cd2ff2ea3f0b1221d14be13fa4f5a19cf",
-    "visualization/apron/assets/tug-low-glass.obj.gz": "666c06aa2b715aa6c7ee867946b7de86faf3873a1b194b00d7a009487b28e783",
-    "visualization/apron/assets/tug-low-lamp.obj.gz": "b60647df537b845768565582fd36b66fd11d750034167fd1a8d02dbba0dd8238",
-    "visualization/apron/assets/tug-low-mirror.obj.gz": "85672cdfcb3755ea1767a4cff69eab371494f9dbf779e508bb4dd10cda3514ae",
-    "visualization/apron/assets/tug-low-red.obj.gz": "2c650afbedfcafe68db2543e6aca6e97f79e55375df7efe0468863a416b12046",
-    "visualization/apron/assets/tug-low-rim.obj.gz": "cff1b00f77007d70e5b1ad2e3a2002e805f83a77700921edeff0912001b1f51d",
-    "visualization/apron/assets/tug-low-tyre.obj.gz": "b3247b19c1523ea4ebbc6f6887792230a849035c8e74871c3137f9ffc7b438d1"
+    "visualization/apron/assets/airliner/lod2-wheel_hub.obj.gz": "3635b0ebee65bab709d913719c2700b867776a05ca482db257430820f4455b7e"
   }
 }

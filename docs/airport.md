@@ -1,46 +1,54 @@
-# 机场牵引回归 · RWY 09
+# 机场无杆牵引 · RWY 09
 
-封闭的虚构机场，用于工程回归。假设跑道已关闭、牵引作业获准，牵引杆与飞机前轮已连接。任务结束于机位前轮停止线。场景不含空管、脱挂、推离、倒车入位、运行中的航班或真人。禁止据此操作实车或确定航空器安全限值。
+在虚构的关闭跑道上开始。假设牵引车已经夹紧并举升前起落架。双前轮离地 0.18 m，主轮自由滚动。目标是把前轮停到 A12 或 B07 停止线。当前未模拟驶入抱轮、夹紧、举升和释放过程。仿真中所有尺寸、质量与预警阈值均为测试假设，禁止用于真实飞机操作或安全定限。
 
-## 准备配套项目
+[分层架构、数据流和 MPPI 公式](airport-architecture.md)
 
-在本仓库根目录执行。需要 Python 3.10+ 和 Docker Compose。配套仓库使用独立的工作目录，保留已有检出和修改。已下载含 inputs 的离线源码包可跳过克隆，直接执行不带路径的校验命令。
+## 准备和运行
+
+在仓库根目录执行，使用 Docker Compose 和 Python 3.10+。离线源码包已经包含 inputs，可跳过第一组命令。GitHub 版本从配套仓库校验并复制客机低模，使用独立工作目录以保留已有检出。
 
 ```sh
 git clone https://github.com/xingyuejiancheng/aircraft_angle_detection.git ../airport-perception
 git -C ../airport-perception switch --detach 2c7f29449ae6a601058954827e7759fef3a9b212a2cc598a90f0ab47ef14657a
 python3 -m simulation.airport.assets ../airport-perception
-python3 -m simulation.airport.assets
 ```
 
-[输入清单](../simulation/airport/inputs.json)锁定 31 个文件的 Git 对象 ID。准备脚本仅复制通过校验的文件到本地 simulation/airport/inputs。此目录不提交，构建时随 simulation 进入容器。保留配套工程各自的版权和许可，未将其源码重新许可为本仓库的 MIT。牵引车和双发窄体机使用该项目转换的 tevy CC0 低模，见[牵引车说明](https://github.com/xingyuejiancheng/aircraft_angle_detection/blob/main/visualization/apron/assets/README.md)和[飞机说明](https://github.com/xingyuejiancheng/aircraft_angle_detection/blob/main/visualization/apron/assets/airliner/README.md)。
-
-## 执行与复盘
+[输入清单](../simulation/airport/inputs.json)固定 19 个分材质 OBJ 的 Git 对象 ID。客机外观来自配套项目转换的 [tevy CC0 模型](https://github.com/xingyuejiancheng/aircraft_angle_detection/blob/main/visualization/apron/assets/airliner/README.md)。车体、抱轮机构和铰接均在本仓库生成，无需旧的有杆车网格。
 
 ```sh
+python3 -m simulation.airport.assets
 docker compose -f simulation/compose.yaml build nav
 docker compose -f simulation/compose.yaml run --rm nav airport
 docker compose -f simulation/compose.yaml run --rm nav airport crossing load
 ```
 
-使用上一版离线镜像时执行 `docker load -i robot-nav.tar.zst`，再从配好 inputs 的新版仓库执行 `docker compose -f simulation/offline.yaml run --rm nav airport`。离线配置将当前仓库只读挂载进容器。两种模式均禁用外部网络。在已安装依赖的 Jazzy 环境内也可执行 `bash examples/gazebo.sh airport`。运行时使用 Gazebo Harmonic 的 gz.sim8、gz.transport13、gz.msgs10、gz.math7 以及 g++。每个用例使用独立的进程和 GZ_PARTITION。
+镜像基于 Jazzy + Harmonic。启动后关闭外部网络。已有带编译工具、OpenCV、Gazebo 和 Nav2 的旧版开发镜像时，可用 `docker compose -f simulation/offline.yaml run --rm nav airport` 挂载新版源码。启动器检测到镜像控制器与源码不一致会在临时目录重建插件。直接在已安装依赖的 Jazzy 容器中可执行 `bash examples/gazebo.sh airport`。保证同一 ROS_DOMAIN_ID 内只有一个机场任务。
 
-结果位于 results/airport.随机串。浏览器直接打开 index.html，选择场景、拖动时间或切换包络。summary.json 与 junit.xml 供自动化汇总。每个场景保存日志、SDF、OBJ 和 run.json，任一失败或超时返回非零。保留同目录网格后可用 `gz sim airport.sdf` 查看初始布置。闭环控制由 Python 驱动，单独打开 SDF 不会执行任务。常规 CI 的 Python 测试覆盖几何、规划与保护逻辑，完整物理回归需执行上方命令。
+## 六组回归
 
-| 参数 | 预期结果 | 验收重点 |
+| 参数 | 预期终态 | 验收 |
 |---|---|---|
-| arrival | ARRIVED | 绕开货物和登机梯，停靠 A12 |
-| crossing | ARRIVED | B07 路线上检测横穿者，实测停车并恢复 |
-| closed | BLOCKED | 所有连接线被阻挡，规划阶段拒绝启动 |
-| angle | ANGLE | 测试限值降为 5° / 10°，先预警再锁停 |
-| load | LOAD | 测试限值降为 8 / 20 kN，分段加速验证真实仿真关节力触发 |
-| blind | SENSOR | 第 8 秒起移除前轮点云，须在该帧触发保护并停车 |
+| arrival | ARRIVED | A12，Nav2 返回成功，停稳 |
+| crossing | ARRIVED | B07，识别横穿人员至少三帧，实测停车，恢复后到位 |
+| closed | BLOCKED | 规划阶段拒绝出发，不启动控制器 |
+| angle | ANGLE | 测试阈值 5° / 10°，先预警后锁停 |
+| load | LOAD | 测试阈值 8 / 20 kN，分段加速，关节水平合力先预警后锁停 |
+| blind | SENSOR | 第 8 s 起在适配器输出端丢弃相机帧，须触发制动 |
 
-## 结构与判定
+- 后轴目标 (160, ±32) m，前轮目标 (158.36, ±32) m。Nav2 后轴目标容差 0.17 m。停稳验收要求前轮与后轴误差各小于 0.4 m，飞机航向误差小于 1.5°。实测分段扫掠间距下界须为正，此为保守的二维近似。
+- 常规预警和报警分别为 15° / 32° 与 36 / 72 kN。预警限速 1.45 m/s，低于预警值的 88% 解除。报警锁停至新任务。力传感器水平合力不代表结构应力、疲劳寿命或适航限值。
+- 在 results/airport.随机串 中打开 index.html。WebGL 可切换抱轮近景和整机视角，俯视可查看碰撞包络。识别按钮定位一帧带框的 Gazebo RGB 快照，随附 scan.json 保存同一时刻距离数据。三维展示按位姿重建，轮胎转动与行人动作简化。打开某个场景目录的 airport.sdf 只能查看初始布置。
+- 每个批次写入 JUnit、summary.json、原始 run.json 和各进程日志，失败或超时返回非零。常规 GitHub CI 运行几何、保护和 MPPI 测试。完整场景回归在仿真容器运行。
 
-- [场地和车组](../simulation/airport/world.py)采用米、秒和弧度。牵引车后轴从原点朝 +X 出发，目标为 (160, ±32)。前轮停止点为 (153.56, ±32)。车身 13 t，飞机机体 50 t，牵引杆 5 m，飞机前主轮距 13.6 m。两个偏航铰链、四轮阿克曼驱动及自由滚动的飞机双前轮与主轮由 Gazebo DART 解算。网格是外观层，碰撞体和惯量经简化。
-- [选路](../simulation/airport/plan.py)在六条五次曲线中逐条预测牵引杆与机身滞后，保留具备 1.5 m 规划余量的路线。[MPPI](../simulation/airport/tracker.cpp)复用本仓库 C++ 控制核心，在 5 Hz 更新转向。纵向速度独立受限，最高 2.2 m/s。定位直接读仿真位姿，未使用 Nav2 定位或 ROS 2 导航动作。当前只适用于给定方向和机位。
-- 牵引车、杆、前轮、机身、发动机、机翼及尾翼采用定向矩形。分离轴检查涵盖选路、当前曲率制动预测及实测分段扫掠。扫掠对位姿和人员位置线性插值，并扣除采样间运动余量。报告给出平面保守间距下界，不代表三维精确接触距离。前轮与后轴到各自目标误差均需小于 0.4 m，机身航向误差小于 1.5°，停稳且全程无包络侵入。
-- [横穿保护](../simulation/airport/safety.py)根据场景几何合成 180° 单线扫描，扣除静态地图并聚类识别人形尺寸候选。横穿者以 1.4 m/s 从南向北通过。探测后保持制动，丢失目标不会解除，观察到其越过机翼余量后才恢复。只覆盖单个指定横穿区，未验证多人、恶劣天气、遮挡下首次识别或相机语义分类。
-- 前轮点云由配套项目 LidarScene 以 2.5 Hz 合成，双圆柱拟合给出相对车体的轮角，再用仿真相对航向变换到机身系。每 0.2 s 与独立关节读数比对，包含保持帧的最大误差须小于 2°。仿真扫描简化了牵引杆及机身遮挡。关节力来自 Gazebo 的 200 Hz 力矩传感器，以每控制周期接收到的水平合力峰值计算，力数据超时 120 ms 锁停。该值不能代表前起落架结构应力或疲劳寿命。
-- 常规仿真预警 / 报警为 15° / 32° 和 36 / 72 kN。预警限速至 1.45 m/s，回落至预警阈值的 88% 以下才解除。报警锁停至新任务。上述数值均为回归假设，需结合具体机型维修手册、牵引装置额定值、传感器标定和独立安全系统才能讨论现场适用性。
+## 重训相机分类器
+
+在配置好 ROS 2 和 Gazebo 的容器内执行。原始样本是一组着橙色反光背心的地勤人员和一组设备箱，在不同距离和方位各生成 96 帧。每四帧留出一帧，余下 144 帧拟合分类器。验证只覆盖同一仿真资产的不同位置，不能外推到真实行人。
+
+```sh
+for split in workers bins fit; do
+  python3 -m simulation.airport.application.train "$split" results/learning
+done
+```
+
+训练输出写到 results/learning/worker.json。经复核后再替换 algorithms/worker.json。部署权重随仓库提供，无需运行训练命令。

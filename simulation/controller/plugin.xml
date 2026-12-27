@@ -1,3 +1,4 @@
 <library path="regression_mppi">
   <class type="regression::Controller" base_class_type="nav2_core::Controller"/>
+  <class type="regression::TowController" base_class_type="nav2_core::Controller"/>
 </library>

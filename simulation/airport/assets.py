@@ -13,7 +13,7 @@ CACHE = HERE / "inputs"
 def prepare(checkout=None):
     for path, expected in LOCK["files"].items():
         rel = Path(path)
-        dest = CACHE / ("tug_perception" if rel.suffix == ".py" else "") / rel.name
+        dest = CACHE / rel.name
         source = checkout / rel if checkout else dest
         if not source.is_file():
             raise FileNotFoundError(

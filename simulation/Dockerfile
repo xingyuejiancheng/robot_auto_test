@@ -6,7 +6,7 @@ COPY simulation/ simulation/
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       ros-jazzy-nav2-bringup ros-jazzy-nav2-mppi-controller ros-jazzy-nav2-minimal-tb3-sim \
       ros-jazzy-ros-gz-sim ros-jazzy-ros-gz-bridge ros-jazzy-robot-state-publisher \
-      python3-numpy python3-yaml g++ make cmake libgl1-mesa-dri libegl-mesa0 \
+      python3-numpy python3-opencv python3-yaml g++ make cmake libgl1-mesa-dri libegl-mesa0 \
     && bash simulation/build.sh && rm -rf /var/lib/apt/lists/* /tmp/mppi_build
 COPY run.mjs verify-report.mjs transport.py ./
 COPY src/ src/

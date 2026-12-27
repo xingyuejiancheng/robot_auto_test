@@ -5,7 +5,18 @@ from math import pi
 import gzip
 import xml.etree.ElementTree as ET
 
-BASE, TRACK, R, OFFSET, BAR, MAIN = 2.36, 1.72, 0.445, 1.44, 5.0, 13.6
+from ..algorithms.vehicle import (
+    BASE,
+    TRACK,
+    R,
+    OFFSET,
+    MAIN,
+    LIFT,
+    SCANNER_X,
+    HEIGHT,
+    HFOV,
+)
+
 STEP = 0.005
 WHITE, AMBER, DARK = ".85 .9 .95", "1 .64 .02", ".09 .13 .16"
 
@@ -79,25 +90,52 @@ def meshes(data, out, prefix, dx):
     return "".join(layers)
 
 
+def sensors():
+    mount = pose(SCANNER_X, 0, HEIGHT)
+    return f"""
+    <sensor name="apron_camera" type="camera">{mount}
+      <topic>/airport/rgb</topic><update_rate>5</update_rate><always_on>true</always_on>
+      <camera><horizontal_fov>{HFOV}</horizontal_fov>
+      <image><width>640</width><height>320</height><format>R8G8B8</format></image>
+      <clip><near>0.1</near><far>70</far></clip></camera>
+    </sensor>
+    <sensor name="apron_lidar" type="gpu_lidar">{mount}
+      <topic>/airport/scan</topic><update_rate>5</update_rate><always_on>true</always_on>
+      <lidar><scan><horizontal><samples>1081</samples><resolution>1</resolution>
+      <min_angle>-1.57</min_angle><max_angle>1.57</max_angle></horizontal></scan>
+      <range><min>.1</min><max>45</max><resolution>.01</resolution></range></lidar>
+    </sensor>"""
+
+
 def convoy(data, out):
-    body = meshes(data, out, "tug-low-", -OFFSET)
-    plane = meshes(data, out, "lod2-", BAR)
+    plane = meshes(data, out, "lod2-", 5.0)
+    # Both nose tyres are clamped above the pavement. Only main gear rolls.
+    body = block("chassis", 1.36, 0, 0.74, 4.36, 1.70, 0.51, AMBER)
+    body += block("hood", 2.64, 0, 1.12, 2.15, 2.48, 0.27, AMBER)
+    body += block("glass", 3.16, 0, 1.64, 1.03, 2.1, 0.77, ".05 .16 .23")
+    body += block("roof", 3.16, 0, 2.07, 1.18, 2.26, 0.105, WHITE)
+    body += block("bumper", 3.73, 0, 0.56, 0.22, 2.6, 0.38, DARK)
+    body += block("deck", -OFFSET, 0, 0.12, 1.74, 1.64, 0.12, DARK)
+    body += block("strut", -OFFSET, 0, 1.35, 0.21, 0.21, 1.7, WHITE)
+    wheel_z = 0.33 + LIFT
+    for sign in (-1, 1):
+        body += block(f"fork{sign}", -1.43, sign * 1.08, 0.45, 2.34, 0.44, 0.54, AMBER)
+        body += block(
+            f"lock{sign}", -OFFSET + sign * 0.414, 0, 0.43, 0.16, 1.38, 0.4, AMBER
+        )
+        body += block(
+            f"beacon{sign}", 3.2, sign * 0.86, 2.22, 0.18, 0.18, 0.2, "1 .25 .01"
+        )
+        geom = f"<pose>{-OFFSET} {sign*.425} {wheel_z} {pi/2} 0 0</pose><geometry><cylinder><radius>.33</radius><length>.22</length></cylinder></geometry>"
+        body += f'<visual name="captured{sign}">{geom}<material><diffuse>{DARK} 1</diffuse></material></visual><collision name="dual{sign}">{geom}</collision>'
     parts = [f"""<model name="tow">{pose(0,0,.002)}
-      <link name="tug">{mass(13000,1.1,.84,5,2.6,1.7)}{body}
-        <collision name="cab">{pose(1.14,0,1.22)}<geometry><box><size>4.92 2.68 2.0</size></box></geometry></collision>
-      </link>
-      <link name="bar">{pose(-OFFSET)}
-        {mass(200,-2.5,.33,5,.25,.2)}
-        {block('beam',-2.5,0,.33,5,.14,.14,AMBER)}
-        {block('strut',-5,0,1.3,.2,.2,1.94,DARK)}
-      </link>
-      {axle('hitch','tug','bar',pivot=pose(0,0,.33))}
-      <link name="jet">{pose(-OFFSET-BAR)}
+      <link name="tug">{mass(18000,.78,.8,6.4,2.6,1.4)}{body}{sensors()}</link>
+      <link name="jet">{pose(-OFFSET)}
         {mass(50000,-12,3.4,32,16,5)}{plane}
         <collision name="hull">{pose(-14,0,4)}<geometry><box><size>38.5 4.1 4.2</size></box></geometry></collision>
         <collision name="wings">{pose(-13.7,0,3)}<geometry><box><size>10.5 35.4 1</size></box></geometry></collision>
       </link>
-      {axle('nose','bar','jet',pivot=pose(0,0,.33))}"""]
+      {axle('nose','tug','jet',pivot=pose(0,0,wheel_z),limit=.72)}"""]
     for side, sign in [("l", 1), ("r", -1)]:
         knuckle = "steer_" + side
         parts.append(
@@ -107,14 +145,13 @@ def convoy(data, out):
         for id_, parent, x, y, r, w in [
             ("front", knuckle, BASE, TRACK / 2, R, 0.31),
             ("rear", "tug", 0, TRACK / 2, R, 0.31),
-            ("dual", "bar", -OFFSET - BAR, 0.425, 0.33, 0.22),
-            ("main", "jet", -OFFSET - BAR - MAIN, 3.9, 0.60, 0.64),
+            ("main", "jet", -OFFSET - MAIN, 3.9, 0.60, 0.64),
         ]:
             name = id_ + "_" + side
             cyl = f"<pose>0 0 0 {pi/2} 0 0</pose><geometry><cylinder><radius>{r}</radius><length>{w}</length></cylinder></geometry>"
             vis = (
                 f'<visual name="tyre">{cyl}<material><diffuse>{DARK} 1</diffuse></material></visual>'
-                if id_ == "dual"
+                if id_ != "main"
                 else ""
             )
             parts.append(
@@ -140,7 +177,7 @@ def world(data, out, obstacles=(), person=(110, -30)):
             scenery += paint(f"threshold{sign}_{j}", -57, sign * (3 + j * 3), 14, 1.35)
         y = sign * 32
         scenery += paint(f"lead{sign}", 115, y, 96, 0.26, AMBER)
-        scenery += paint(f"stop{sign}", 153.56, y, 0.26, 6, AMBER)
+        scenery += paint(f"stop{sign}", 160 - OFFSET, y, 0.26, 6, AMBER)
         for j in [-1, 1]:
             scenery += paint(f"bay{sign}_{j}", 142, y + j * 19, 54, 0.21, "1 .25 .14")
         for j in range(-5, 6):
@@ -182,16 +219,15 @@ def world(data, out, obstacles=(), person=(110, -30)):
             scenery += block(
                 "beacon_" + name, x, y, 3.1, 0.45, 0.45, 0.2, "1 .17 .02", False
             )
-    person_model = f"""<model name="walker"><static>true</static>{pose(*person)}
-    <link name="worker">{block('vest',0,0,1.14,.42,.52,.65,'1 .35 .02')}
-    {block('helmet',0,0,1.62,.28,.28,.31,AMBER)}
-    {block('legs',0,0,.4,.29,.38,.8,DARK)}</link></model>"""
+    person_model = worker(*person)
     file = out / "airport.sdf"
     xml = f"""<sdf version="1.10"><world name="airport">
     <physics name="fixed" type="ignored"><max_step_size>{STEP}</max_step_size><real_time_factor>0</real_time_factor></physics>
     <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
     <plugin filename="gz-sim-forcetorque-system" name="gz::sim::systems::ForceTorque"/>
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine><headless>true</headless></plugin>
+    <scene><ambient>.68 .68 .68 1</ambient></scene>
     <light type="directional" name="sun"><direction>-.3 .3 -1</direction><diffuse>1 1 1 1</diffuse></light>
     <model name="apron"><static>true</static><link name="pavement">{scenery}</link></model>
     {person_model}{convoy(data,out)}</world></sdf>"""
@@ -199,3 +235,16 @@ def world(data, out, obstacles=(), person=(110, -30)):
     ET.indent(root)
     ET.ElementTree(root).write(file)
     return file.resolve()
+
+
+def worker(x, y, name="walker", dummy=False):
+    body = block("vest", 0, 0, 1.14, 0.42, 0.52, 0.65, "1 .33 .015")
+    if dummy:
+        body += block("bin", 0, 0, 0.43, 0.42, 0.52, 0.86, "1 .33 .015")
+    else:
+        body += block("helmet", 0, 0, 1.62, 0.28, 0.28, 0.31, AMBER)
+        body += block("band", 0, 0, 1.07, 0.44, 0.54, 0.09, WHITE, False)
+        for sign in (-1, 1):
+            body += block(f"leg{sign}", 0, sign * 0.113, 0.4, 0.25, 0.17, 0.8, DARK)
+            body += block(f"arm{sign}", 0, sign * 0.3, 1.18, 0.22, 0.10, 0.49, DARK)
+    return f'<model name="{name}"><static>true</static>{pose(x,y)}<link name="worker">{body}</link></model>'

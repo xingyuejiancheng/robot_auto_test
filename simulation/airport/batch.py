@@ -3,14 +3,15 @@
 import argparse
 import json
 import os
+import signal
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from . import assets
-from .mission import CASES
-from .plan import PARTS
+from .application.mission import CASES
+from .presentation.report import html
 
 
 def summarize(root, rows):
@@ -44,13 +45,23 @@ def summarize(root, rows):
             indent=2,
         )
     )
-    template = (assets.HERE / "report.html").read_text()
-    (root / "index.html").write_text(
-        template.replace(
-            "__DATA__",
-            json.dumps({"runs": replay, "parts": PARTS}).replace("</", "<\\/"),
-        )
-    )
+    (root / "index.html").write_text(html(root, replay))
+
+
+def run_case(cmd, log):
+    # Terminate controller_server too if its parent stops making progress.
+    with subprocess.Popen(
+        cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
+    ) as proc:
+        try:
+            status = proc.wait(timeout=540)
+            if status:
+                raise subprocess.CalledProcessError(status, cmd)
+        finally:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
 
 
 def main():
@@ -65,37 +76,21 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="airport.", dir="results")).resolve()
     root.chmod(0o755)
     print(root, flush=True)
-    subprocess.run(
-        [
-            "g++",
-            "-std=c++17",
-            "-O2",
-            "-shared",
-            "-fPIC",
-            assets.HERE / "tracker.cpp",
-            "-o",
-            root / "tracker.so",
-        ],
-        check=True,
-    )
     rows = []
     for case in cases:
         row = {"case": case, "passed": False, "result": "ERROR"}
         with (root / (case + ".log")).open("w") as log:
             try:
-                subprocess.run(
+                run_case(
                     [
                         sys.executable,
                         "-m",
-                        "simulation.airport.mission",
+                        "simulation.airport.application.mission",
                         case,
                         root,
                         data,
                     ],
-                    stdout=log,
-                    stderr=subprocess.STDOUT,
-                    timeout=300,
-                    check=True,
+                    log,
                 )
                 subprocess.run(
                     ["gz", "sdf", "-k", root / case / "airport.sdf"],

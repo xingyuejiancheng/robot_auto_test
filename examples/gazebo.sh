@@ -9,6 +9,15 @@ export ROS_DOMAIN_ID=31 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 export LIBGL_ALWAYS_SOFTWARE=1 GZ_PARTITION="regression_$$" LP_NUM_THREADS=2
 if [[ ${1:-} == airport ]]; then
   shift
+  # A read-only checkout can be newer than the offline image's Nav2 library.
+  if [[ ! -f /opt/regression/towing.sha256 ]] || ! sha256sum --check --quiet /opt/regression/towing.sha256; then
+    work=$(mktemp -d)
+    cmake -S simulation/controller -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$work/install"
+    cmake --build "$work/build" -j1
+    cmake --install "$work/build"
+    export AMENT_PREFIX_PATH="$work/install:$AMENT_PREFIX_PATH"
+    export LD_LIBRARY_PATH="$work/install/lib:$LD_LIBRARY_PATH"
+  fi
   exec python3 -m simulation.airport.batch "$@"
 fi
 vehicle=tb3

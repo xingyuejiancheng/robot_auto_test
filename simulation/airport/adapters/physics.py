@@ -1,11 +1,16 @@
 """Synchronous DART simulation using the Gazebo Harmonic Python API."""
 
-from math import atan, tan, hypot
+from math import atan, tan, hypot, cos, sin
+from time import monotonic, sleep
+from gz.msgs10.image_pb2 import Image
+from gz.msgs10.laserscan_pb2 import LaserScan
+import numpy as np
 from gz import sim8 as gz
 from gz.transport13 import Node
 from gz.msgs10.wrench_pb2 import Wrench
 from gz.math7 import Pose3d
-from .world import BASE, TRACK, R, STEP
+from .world import STEP
+from ..algorithms.vehicle import BASE, TRACK, R, OFFSET
 
 
 class Rig:
@@ -14,6 +19,9 @@ class Rig:
         self.stamp = -1.0
         self.bus = Node()
         self.bus.subscribe(Wrench, "/airport/load", self.load)
+        self.rgb = self.scan = None
+        self.bus.subscribe(Image, "/airport/rgb", self.image)
+        self.bus.subscribe(LaserScan, "/airport/scan", self.laser)
         self.fixture = gz.TestFixture(str(sdf))
         self.fixture.on_pre_update(self.before)
         self.fixture.on_post_update(self.after)
@@ -21,9 +29,32 @@ class Rig:
         self.server = self.fixture.server()
         self.links = {}
         self.cmd = 0.0, 0.0
+        self.steer = 0.0
         self.person = person
         self.tick = 0
         self.advance(0, 0, self.person, 0.5)
+
+    def image(self, msg):
+        stamp = msg.header.stamp
+        self.rgb = (
+            stamp.sec + stamp.nsec * 1e-9,
+            np.frombuffer(msg.data, np.uint8).reshape(msg.height, msg.width, 3),
+        )
+
+    def laser(self, msg):
+        stamp = msg.header.stamp
+        self.scan = (
+            stamp.sec + stamp.nsec * 1e-9,
+            msg.angle_min,
+            msg.angle_step,
+            tuple(msg.ranges),
+        )
+
+    def close(self):
+        for topic in ("load", "scan", "rgb"):
+            self.bus.unsubscribe("/airport/" + topic)
+        self.server = None
+        self.fixture = None
 
     def load(self, msg):
         self.force = hypot(msg.force.x, msg.force.y)
@@ -36,7 +67,7 @@ class Rig:
             self.walker = gz.Model(world.model_by_name(ecm, "walker"))
             self.worker = gz.Link(self.walker.canonical_link(ecm))
             model = gz.Model(world.model_by_name(ecm, "tow"))
-            for name in ("tug", "bar", "jet"):
+            for name in ("tug", "jet"):
                 self.links[name] = gz.Link(model.link_by_name(ecm, name))
             self.joints = {
                 name: gz.Joint(model.joint_by_name(ecm, name))
@@ -46,7 +77,6 @@ class Rig:
                     "steer_l_joint",
                     "steer_r_joint",
                     "nose",
-                    "hitch",
                 )
             }
             for joint in self.joints.values():
@@ -56,7 +86,12 @@ class Rig:
         speed, delta = self.cmd
         self.speed += max(-0.8 * STEP, min(self.ramp * STEP, speed - self.speed))
         v = self.speed
-        k = tan(delta) / BASE
+        # Limit steering travel at the physics tick. Instantaneous rear-wheel
+        # differential commands can otherwise twist the cradle before the servo moves.
+        self.steer += max(
+            -0.11 * STEP, min(0.11 * STEP, 3.5 * (delta - self.steer) * STEP)
+        )
+        k = tan(self.steer) / BASE
         for side, sign in [("l", 1), ("r", -1)]:
             scale = 1 - sign * k * TRACK / 2
             self.joints["rear_" + side + "_spin"].set_velocity(ecm, [v * scale / R])
@@ -74,6 +109,10 @@ class Rig:
         self.state = tuple(
             coord for p in poses for coord in (p.pos().x(), p.pos().y(), p.rot().yaw())
         )
+        x, y, t, nx, ny, a = self.state
+        self.state = (x, y, t, x - OFFSET * cos(t), y - OFFSET * sin(t), t, nx, ny, a)
+        if self.tick % 40 == 0:
+            self.sensor_pose = self.state[:3]
         p = self.worker.world_pose(ecm).pos()
         self.observed_person = (p.x(), p.y())
         self.joint = self.joints["nose"].position(ecm)[0]
@@ -85,4 +124,16 @@ class Rig:
         self.person = person
         if not self.server.run(True, round(dt / STEP), False):
             raise RuntimeError("Gazebo did not complete tick")
+        # Render at multiples of 200 ms. Wait for both sensor callbacks.
+        end = monotonic() + 3.0
+        while monotonic() < end:
+            if (
+                self.rgb
+                and self.scan
+                and self.rgb[0] >= self.tick * STEP - 0.11
+                and abs(self.rgb[0] - self.scan[0]) < 0.01
+                and self.stamp >= self.tick * STEP - 0.03
+            ):
+                break
+            sleep(0.002)
         return self.state

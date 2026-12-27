@@ -1,8 +1,10 @@
+#include "../airport/algorithms/test_towing.hpp"
 #include "mppi.hpp"
 #include <cassert>
 #include <iostream>
 using namespace regression;
 int main() {
+  testTowing();
   Config c;
   MPPI m(c), mirror(c);
   Pose p{0,0,0};
