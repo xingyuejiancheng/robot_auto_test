@@ -14,7 +14,7 @@ strong{font:600 21px ui-monospace,monospace;display:block;margin-top:5px}
 #state{font-size:17px}#note{color:#bed3df}label{cursor:pointer}#safe{accent-color:#62e2bf}
 @media(max-width:620px){main{padding:10px}.meters{gap:5px}.meters>div{padding:9px}h1{font-size:21px}button{padding:7px}}
 </style>
-<main><header><div><small>RWY 09　 /　 GAZEBO HARMONIC　 /　 NAV2　 ·　 MPPI</small><h1>机场无杆牵引任务复盘</h1></div>
+<main><header><div><small>RWY 09　 /　 GAZEBO HARMONIC　 /　 RTK　 ·　 NAV2　 ·　 MPPI</small><h1>机场无杆牵引任务复盘</h1></div>
 <label><input id="safe" type="checkbox" checked> 俯视图显示包络</label></header>
 <nav id="tabs"></nav><div class="controls"><button id="switch">切换俯视图</button><button id="front">查看抱轮机构</button><button id="whole">跟随全机</button><button id="detect">查看相机识别帧</button><small>拖动旋转 · 滚轮缩放</small></div>
 <div id="snapshot" hidden><img id="camera" style="width:min(640px,100%)" alt="Gazebo 相机识别快照"><p id="caption"></p></div>
@@ -22,14 +22,17 @@ strong{font:600 21px ui-monospace,monospace;display:block;margin-top:5px}
 <canvas id="map" width="1440" height="810"></canvas>
 <div class="controls"><button id="play">播放</button><input id="seek" type="range" value="0" min="0" aria-label="任务时间">
 <span id="clock"></span><select id="rate" aria-label="播放速度"><option>1</option><option selected>4</option><option>10</option></select> 倍速</div>
-<section class="meters"><div><small>任务状态</small><strong id="state"></strong></div><div><small>车速 · m/s</small><strong id="speed"></strong></div>
+<section class="meters"><div><small>任务状态</small><strong id="state"></strong></div><div><small>仿真 RTK · 后轴误差</small><strong id="fix"></strong></div><div><small>车速 · m/s</small><strong id="speed"></strong></div>
 <div><small>夹持编码器 / 真值 · °</small><strong id="wheel"></strong></div><div><small>关节水平力 · kN</small><strong id="force"></strong></div></section>
 <canvas id="graph" width="1440" height="185"></canvas><div id="note"></div>
+<details id="bench"><summary style="cursor:pointer;margin-top:16px">查看抱轮台架行程</summary>
+<p>台架和牵引分别在独立 Gazebo 场景运行。纵轴表示实测轮组离地高度，每个阶段使用独立时间轴。报警任务保持夹持。</p>
+<canvas id="lift" width="1440" height="210"></canvas></details>
 <p>使用 Gazebo 位姿和传感器记录回放。车轮与地勤人员外观简化。虚线为候选中选定的路线，亮线为实测后轴轨迹。蓝绿色曲线为夹持编码器偏角，橙色为牵引载荷。红色标记表示报警，黄色表示预警。阈值仅用于仿真，机轮角取相对机身的角度。</p></main>
 <script>
 const data=__DATA__, $=id=>document.getElementById(id),ctx=$('map').getContext('2d'),g=$('graph').getContext('2d')
-const names={arrival:'A12 常规牵引',crossing:'B07 行人横穿',closed:'通道封闭',angle:'机轮偏转',load:'载荷越限',blind:'传感器中断'}
-const labels={LOAD:'载荷',ANGLE:'轮角',SENSOR:'感知失效',CLEARANCE:'净空不足'}
+const names={arrival:'A12 常规牵引',crossing:'B07 双人横穿',rtk_loss:'RTK 浮点解',closed:'通道封闭',angle:'机轮偏转',load:'载荷越限',blind:'传感器中断'}
+const labels={RTK:'定位失效',LOAD:'载荷',ANGLE:'轮角',SENSOR:'感知失效',CLEARANCE:'净空不足'}
 let r,idx=0,playing=false,last=0
 function box(x,y,w,h,fill,edge){
  if(fill){ctx.fillStyle=fill;ctx.fillRect(x-w/2,y-h/2,w,h)}
@@ -49,7 +52,7 @@ $('detect').onclick=()=>{
  if(idx<0)idx=0
  $('snapshot').hidden=!$('snapshot').hidden
  $('camera').src=r.image
- $('caption').textContent='Gazebo 识别快照 · 任务 '+r.frames[idx].time+' s　激光扫描 1081 束　累计相机确认 '+r.confirmedFrames+' 帧'
+ $('caption').textContent='Gazebo 识别快照 · 任务 '+r.frames[idx].time+' s　激光扫描 1081 束　累计相机确认 '+r.confirmedFrames+' 帧　双人同帧 '+r.dualFrames+' 帧'
  draw()
 }
 function draw(){
@@ -90,14 +93,17 @@ function draw(){
  at(p,0,()=>{box(1.46,0,4.9,2.8,'#ffbb46');box(2,0,1.4,2.15,'#112b38')})
  if($('safe').checked)for(let [i,n,x,l,w] of data.parts)at(p,i,()=>box(x,0,l,w,'#6adac015','#71c5b6'))
  if(f){
-  ctx.beginPath();ctx.arc(...f.person,.87,0,7);ctx.fillStyle='#ff7e48';ctx.fill()
-  for(let d of f.detections){box(...d,3,3,null,'#ffb845');label(d[0],d[1]+3,f.camera.some(h=>h.score>0&&Math.hypot(h.position[0]-d[0],h.position[1]-d[1])<.1)?'相机确认地勤':'激光候选','#ffba76')}
+  for(const person of f.people){ctx.beginPath();ctx.arc(...person,.87,0,7);ctx.fillStyle='#ff7e48';ctx.fill()}
+  for(const t of f.tracks)label(t.x,t.y-3,'#'+t.id+(t.misses?' 预测':''),'#9cdcff',2)
+  for(let d of f.detections){box(...d,3,3,null,'#ffb845');label(d[0],d[1]+3,f.camera.some(h=>(h.score>0||h.hog)&&Math.hypot(h.position[0]-d[0],h.position[1]-d[1])<.1)?'相机确认地勤':'激光候选','#ffba76')}
  }
  label(-28,-58,r.passed?'✓  场景验收通过':'×  场景验收失败',r.passed?'#71e6c6':'#ff8878',3.6)
  box(-30,-63,10,.4,'#779aa9');label(-20,-64,'10 m','#779aa9',2.5)
  const alarm=f?.trip,warning=f?.warnings.length
  $('state').style.color=alarm?'#ff8b7e':warning||f?.hold?'#ffcb69':'#62e2bf'
- $('state').textContent=!f?'无路可行 · 拒绝出发':alarm?labels[alarm]+'报警':f.hold?'行人让行':idx==r.frames.length-1?r.result=='ARRIVED'?'已到位':r.result:warning?f.warnings.map(n=>labels[n]).join('/')+'预警':'正常'
+ $('state').textContent=!f?'无路可行 · 拒绝出发':alarm?labels[alarm]+'报警':f.hold?'让行 · '+f.pending.length+' 个目标':idx==r.frames.length-1?r.result=='ARRIVED'?'已到位':r.result:warning?f.warnings.map(n=>labels[n]).join('/')+'预警':'正常'
+ $('fix').textContent=!f?'—':f.fix?'固定解 '+(100*Math.hypot(f.pose[0]-f.fix[0],f.pose[1]-f.fix[1])).toFixed(1)+' cm':f.rtkReason==='NOT_FIXED'?'失去固定解':'定位异常'
+ $('fix').style.color=f&&!f.fix?'#ff8b7e':'#62e2bf'
  $('speed').textContent=f?f.v.toFixed(2):'—';$('force').textContent=f?f.load.toFixed(1):'—'
  $('wheel').textContent=f?(f.estimate?.toFixed(1)??'失效')+' / '+f.truth.toFixed(1):'—'
  $('clock').textContent=f?f.time.toFixed(1)+' / '+r.frames.at(-1).time+' s':'—';$('seek').value=idx
@@ -113,14 +119,37 @@ function draw(){
  g.fillStyle='#f8ffff';g.fillRect(x(idx),0,2,185)
 }
 function pause(){playing=false;$('play').textContent='播放'}
+function plotHandling(){
+ const c=$('lift').getContext('2d')
+ c.clearRect(0,0,1440,210)
+ $('bench').hidden=!r.captureState
+ const names={ALIGN:'对准',CLOSE:'合拢',LIFT:'举升',LOCKED:'保持',LOWER:'落轮',OPEN:'打开',WITHDRAW:'退出'}
+ for(const [i,rows] of Object.values(r.handling).entries()){
+  const start=40+i*710
+  c.font='18px system-ui'
+  c.fillStyle='#bed3df'
+  c.fillText((i?'释放':'夹持')+' · '+rows.at(-1).time.toFixed(1)+' s',start,30)
+  c.fillText('轮组最高 '+(100*Math.max(...rows.map(q=>q.wheels))).toFixed(1)+' cm',start+340,30)
+  const x=j=>start+600*j/rows.length
+  rows.forEach((q,j)=>{
+   if(rows[j-1]?.phase!==q.phase){
+    c.fillStyle='#2b5265';c.fillRect(x(j),48,1,115)
+    c.fillStyle='#bed3df';c.fillText(names[q.phase],x(j),189)
+   }
+  })
+  c.beginPath()
+  rows.forEach((q,j)=>c.lineTo(x(j),154-530*q.wheels))
+  c.strokeStyle='#62e2bf';c.lineWidth=3;c.stroke()
+ }
+}
 function select(run){
- pause();r=run;idx=0
+ pause();r=run;idx=0;plotHandling()
  $('snapshot').hidden=true
  $('detect').hidden=!r.capture
  for(const el of $('tabs').children)el.setAttribute('aria-pressed',el.dataset.name===r.case)
  $('seek').max=Math.max(0,r.frames.length-1);$('play').disabled=!r.frames.length
  $('note').textContent='筛掉 '+r.rejected.length+' 条路线　'+(r.frames.length?
- (r.result==='ARRIVED'?'前轮停位误差 '+(100*r.noseError).toFixed(1)+' cm　':'')+'最小包络间距下界 '+r.clearance[0].toFixed(2)+' m　轮角预警 / 报警 '+r.limits.ANGLE.join(' / ')+'°　载荷预警 / 报警 '+r.limits.LOAD.join(' / ')+' kN':'全部路线受阻')
+ (r.result==='ARRIVED'?'前轮停位误差 '+(100*r.noseError).toFixed(1)+' cm　':'')+'RTK 平面均方根误差 '+(100*r.rtkRms).toFixed(2)+' cm　最小包络间距下界 '+r.clearance[0].toFixed(2)+' m　轮角预警 / 报警 '+r.limits.ANGLE.join(' / ')+'°　载荷预警 / 报警 '+r.limits.LOAD.join(' / ')+' kN':'全部路线受阻')
  draw()
 }
 for(const run of data.runs){let el=document.createElement('button');el.textContent=names[run.case];el.dataset.name=run.case;el.onclick=()=>select(run);$('tabs').append(el)}

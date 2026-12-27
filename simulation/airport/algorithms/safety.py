@@ -68,22 +68,3 @@ class Guard:
         if self.trip or hold:
             target = 0.0
         return max(0.0, target)
-
-
-class Crossing:
-    def __init__(self):
-        self.hold = False
-        self.seen = False
-
-    def update(self, candidates, x, target_y):
-        for px, py in candidates:
-            if 0 < px - x < 30 and abs(py - target_y) < 22:
-                self.hold = self.seen = True
-                break
-        else:
-            # Losing the target cannot release the brakes. This crossing is south to north.
-            if any(
-                22 <= py - target_y < 26 and x < px < x + 30 for px, py in candidates
-            ):
-                self.hold = False
-        return self.hold

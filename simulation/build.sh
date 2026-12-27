@@ -7,4 +7,4 @@ cmake -S simulation/controller -B /tmp/mppi_build -DCMAKE_BUILD_TYPE=Release -DC
 cmake --build /tmp/mppi_build -j1
 cmake --install /tmp/mppi_build
 sha256sum simulation/controller/{CMakeLists.txt,plugin.xml,plugin.cpp,mppi.hpp} \
-  simulation/airport/{algorithms/towing.hpp,adapters/controller.cpp} >/opt/regression/towing.sha256
+  simulation/airport/{algorithms/towing.hpp,adapters/controller.cpp,adapters/planner.cpp} >/opt/regression/towing.sha256

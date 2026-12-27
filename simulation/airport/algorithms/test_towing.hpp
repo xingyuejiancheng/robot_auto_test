@@ -9,6 +9,11 @@ inline void testTowing() {
   std::vector<Box> obstacles;
   const Pose origin{0,0,0};
   Towing tow{0,obstacles,parts,1.64,13.6,.5585};
+  auto loaded=tow;
+  loaded.dt=.2;
+  loaded.speed=1.;
+  assert(loaded.step(origin,{.22,0,0})>0 && std::abs(loaded.peak_kn-25)<1e-8);
+  assert(!std::isfinite(loaded.step(origin,{.30,0,0})));
   auto curved=tow;
   assert(curved.step(origin,{.3,0,.025})>0);
   assert(std::abs(curved.yaw+1.64*.025/13.6)<1.e-8);

@@ -11,6 +11,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from . import assets
 from .application.mission import CASES
+from .application.verify import verify
 from .presentation.report import html
 
 
@@ -100,8 +101,10 @@ def main():
                     check=True,
                 )
                 row = json.loads((root / case / "run.json").read_text())
+                verify(root / case, row)
                 del row["frames"], row["objects"]
             except (subprocess.SubprocessError, ValueError, OSError) as err:
+                row = {"case": case, "passed": False, "result": "ERROR"}
                 print(err, file=log)
         print(case, row["result"], row["passed"], flush=True)
         rows.append(row)

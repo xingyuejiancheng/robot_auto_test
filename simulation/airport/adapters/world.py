@@ -161,7 +161,7 @@ def convoy(data, out):
     return "".join(parts) + "</model>"
 
 
-def world(data, out, obstacles=(), person=(110, -30)):
+def world(data, out, obstacles=(), person=(110, -30), second=None):
     out.mkdir(exist_ok=True, parents=True)
     scenery = block("ground", 70, 0, -0.15, 300, 184, 0.3, ".24 .29 .32")
 
@@ -219,7 +219,7 @@ def world(data, out, obstacles=(), person=(110, -30)):
             scenery += block(
                 "beacon_" + name, x, y, 3.1, 0.45, 0.45, 0.2, "1 .17 .02", False
             )
-    person_model = worker(*person)
+    person_model = worker(*person) + (worker(*second, name="walker2") if second else "")
     file = out / "airport.sdf"
     xml = f"""<sdf version="1.10"><world name="airport">
     <physics name="fixed" type="ignored"><max_step_size>{STEP}</max_step_size><real_time_factor>0</real_time_factor></physics>

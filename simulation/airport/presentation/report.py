@@ -53,6 +53,11 @@ def html(root, runs):
                 "data:image/png;base64,"
                 + base64.b64encode((path / "camera.png").read_bytes()).decode()
             )
+        run["handling"] = {}
+        for phase in ("capture", "release"):
+            record = path / (phase + ".json")
+            if record.exists():
+                run["handling"][phase] = json.loads(record.read_text())
         if data["meshes"]:
             continue
         data["body"] = list(boxes(sdf.find(".//link[@name='tug']")))

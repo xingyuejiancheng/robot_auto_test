@@ -46,11 +46,17 @@ class Fusion:
     def __init__(self):
         import numpy as np
 
+        import cv2
+
+        self.hog = cv2.HOGDescriptor()
+        self.hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
         model = json.loads(Path(__file__).with_name("worker.json").read_text())
         self.w = np.array(model["weights"])
         self.b = model["bias"]
 
     def project(self, pose, scan, rgb, objects):
+        import cv2
+
         candidates = detect(cloud(pose, scan), objects)
         hits = []
         for p in candidates:
@@ -60,9 +66,15 @@ class Fusion:
                 # Reject flat regions, including uniform terminal facade returns.
                 contrast = float(v.reshape(-1, 3).std(axis=0).max())
                 score = float(v @ self.w + self.b)
+                # Independent generic pedestrian SVM on lidar proposals. Keep
+                # its verdict separate for evaluation on small synthetic figures.
+                l, u, r, d = box
+                patch = cv2.resize(rgb[u:d, l:r], (64, 128))
+                locations, _ = self.hog.detect(cv2.cvtColor(patch, cv2.COLOR_RGB2GRAY))
                 hits.append(
                     dict(
                         position=p,
+                        hog=bool(len(locations)),
                         box=box,
                         score=score if contrast > 0.07 else min(0.0, score),
                     )

@@ -10,7 +10,8 @@ from simulation.airport.algorithms.planning import (
     plan,
     sweep,
 )
-from simulation.airport.algorithms.safety import Crossing, Guard, detect
+from simulation.airport.algorithms.safety import Guard, detect
+from simulation.airport.algorithms.tracking import Crossing, Track
 from simulation.airport.algorithms.perception import cloud
 from simulation.airport.adapters.world import world, OFFSET, LIFT
 from tempfile import TemporaryDirectory
@@ -48,9 +49,9 @@ class Airport(unittest.TestCase):
         self.assertLess(math.dist(candidates[0], (19, 2)), 0.35)
         self.assertFalse(detect(points, [("truck", 19, 2, 3, 5)]))
         crossing = Crossing()
-        self.assertTrue(crossing.update(candidates, 0, 0))
+        self.assertTrue(crossing.update([Track(1, *candidates[0])], 0, 0))
         self.assertTrue(crossing.update([], 0, 0))
-        self.assertFalse(crossing.update([(19, 23)], 0, 0))
+        self.assertFalse(crossing.update([Track(1, 19, 23)], 0, 0))
 
     def test_facade_returns_and_braking(self):
         samples = [(176.965, y * 0.1) for y in range(6)]

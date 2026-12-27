@@ -4,10 +4,15 @@ from pathlib import Path
 from math import degrees, hypot, radians
 from contextlib import ExitStack
 import sys
+import subprocess
+from dataclasses import asdict
 import json
 from ..adapters.world import world, OFFSET, STEP
-from ..algorithms.planning import GOAL, STANDS, apron, path_at, plan, sweep
-from ..algorithms.safety import Crossing, Guard
+from ..algorithms.planning import GOAL, STANDS, apron, plan, sweep
+from ..adapters.rtk import SimulatedRTK
+from ..algorithms.rtk import Receiver, train_state
+from ..algorithms.safety import Guard
+from ..algorithms.tracking import Tracker, Crossing
 from ..algorithms.perception import Fusion
 
 CASES = {
@@ -16,6 +21,7 @@ CASES = {
     "closed": ("A12", "BLOCKED"),
     "load": ("A12", "LOAD"),
     "angle": ("B07", "ANGLE"),
+    "rtk_loss": ("A12", "RTK"),
     "blind": ("A12", "SENSOR"),
 }
 
@@ -25,7 +31,19 @@ def run(case, root, data):
 
     os.environ["GZ_PARTITION"] = "airport_" + uuid.uuid4().hex
     with ExitStack() as stack:
-        return mission(stack, case, root, data)
+        result = mission(stack, case, root, data)
+    if result["passed"] and result["result"] == "ARRIVED":
+        result["release"] = handling(root / case, "release")
+    return result
+
+
+def handling(out, stage):
+    subprocess.run(
+        [sys.executable, "-m", "simulation.airport.adapters.handling", out, stage],
+        check=True,
+        timeout=45,
+    )
+    return json.loads((out / (stage + ".json")).read_text())[-1]
 
 
 def mission(stack, case, root, data):
@@ -40,7 +58,8 @@ def mission(stack, case, root, data):
     out = root / case
     out.mkdir(parents=True, exist_ok=True)
     person = (116.0, goal - 24.0)
-    file = world(data, out, objects, person)
+    second = (121.0, goal - 31.0) if case == "crossing" else None
+    file = world(data, out, objects, person, second)
     frames = []
     report = dict(
         case=case,
@@ -52,16 +71,36 @@ def mission(stack, case, root, data):
         expected=expected,
         frames=frames,
         vehicle="towbarless",
-        controller="Nav2 FollowPath / TowController",
+        controller="Nav2 NavigateToPose / ApronPlanner / TowController",
     )
     if not route:
         return dict(report, result="BLOCKED", passed=expected == "BLOCKED")
-    rig = Rig(file, person)
+    report["captureState"] = handling(out, "capture")
+    rig = Rig(file, person, second)
+    tracker = Tracker()
+    dual = 0
+    generic = 0
     stack.callback(rig.close)
     fusion = Fusion()
-    nav = Navigation(out, objects)
+    source = SimulatedRTK()
+    receiver = Receiver()
+    trace = stack.enter_context((out / "rtk.jsonl").open("w"))
+
+    def locate(now, floating=False):
+        fixes = []
+        for stamp, truth in [(now - 0.1, rig.sensor_pose), (now, rig.state)]:
+            gga, hdt = source.sample(stamp, truth, floating)
+            sample = dict(gga=gga, hdt=hdt, stamp=stamp, heading_stamp=stamp, now=now)
+            print(json.dumps(sample), file=trace)
+            fixes.append(receiver.fix(**sample))
+        return fixes
+
+    scan_pose, fix = locate(rig.tick * STEP)
+    nav = Navigation(out, objects, [route])
     stack.callback(nav.close)
-    nav.start([path_at(i * 0.5, goal, route) for i in range(int(GOAL * 2) + 1)])
+    nav.start(fix, (GOAL, float(goal)))
+    reason = None
+    distances = []
     arrived = False
     confirmations = 0
     true_confirmations = 0
@@ -75,7 +114,7 @@ def mission(stack, case, root, data):
             cv2.rectangle(img, (l, u), (r, d), (10, 255, 60), 1)
             cv2.putText(
                 img,
-                "worker" if hit["score"] > 0 else "object",
+                "worker" if hit["score"] > 0 or hit["hog"] else "object",
                 (l, max(14, u - 7)),
                 0,
                 0.45,
@@ -99,12 +138,25 @@ def mission(stack, case, root, data):
     for k in range(800):
         state = rig.state
         person = rig.observed_person
+        people = [person]
+        if second:
+            second = rig.observed_second
+            people.append(second)
         x, y, t, hx, hy, b, nx, ny, a = state
         # The locked nose wheels align with the tug. Encoder resolution 0.1 degree.
         angle = round(-degrees(rig.joint), 1)
         errors.append(abs(angle - degrees(t - a)))
         load = rig.peak / 1000
         now = rig.tick * STEP
+        if k and not reason:
+            try:
+                scan_pose, fix = locate(now, case == "rtk_loss" and k >= 40)
+            except ValueError as exc:
+                reason = str(exc)
+                guard.trip = guard.trip or "RTK"
+        estimate = train_state(fix, angle, OFFSET)
+        if not reason:
+            distances.append(hypot(x - fix[0], y - fix[1]))
         # Drop the camera message at the input boundary to exercise fail-closed handling.
         rgb = None if case == "blind" and k >= 40 else rig.rgb
         stale = (
@@ -117,22 +169,29 @@ def mission(stack, case, root, data):
         guard.update(angle, load, stale)
         candidates, hits = (
             ([], [])
-            if stale
-            else fusion.project(rig.sensor_pose, rig.scan, rgb[1], objects)
+            if stale or reason
+            else fusion.project(scan_pose, rig.scan, rgb[1], objects)
         )
-        confirmed = [p["position"] for p in hits if p["score"] > 0]
+        tracks = tracker.update(candidates)
+        predicted = [t.predict(dt) for t in tracks for dt in (0.0, 0.5, 1.0)]
+        confirmed = [p["position"] for p in hits if p["score"] > 0 or p["hog"]]
+        generic += sum(h["hog"] for h in hits)
         if confirmed:
             confirmations += 1
             # Truth is only consulted for scoring and choosing a review frame.
-            matched = any(
-                hypot(px - person[0], py - person[1]) < 0.85 for px, py in confirmed
-            )
-            true_confirmations += int(matched)
+            matched = [
+                any(hypot(px - q[0], py - q[1]) < 0.85 for px, py in confirmed)
+                for q in people
+            ]
+            true_confirmations += int(any(matched))
             false_confirmations += sum(
-                hypot(px - person[0], py - person[1]) >= 0.85 for px, py in confirmed
+                all(hypot(px - q[0], py - q[1]) >= 0.85 for q in people)
+                for px, py in confirmed
             )
-            score = max(h["score"] for h in hits)
-            if matched and score > best_image:
+            if second and all(matched):
+                dual += 1
+            score = max(h["score"] for h in hits) + 100 * sum(matched)
+            if any(matched) and score > best_image:
                 best_image = score
                 save_frame(hits, rgb[1])
                 (out / "scan.json").write_text(
@@ -149,25 +208,34 @@ def mission(stack, case, root, data):
         elif k == 0 and not stale:
             save_frame([], rgb[1])
         # Stop even on unclassified obstacles. Release requires a clear crossing.
-        hold = crossing.update(candidates, x, goal)
+        hold = crossing.update(tracks, fix[0], goal)
         if hold and max(rig.speed, actual_speed) < 0.01:
             stopped = True
         if not guard.trip and not arrived:
             command, delta, arrived = nav.control(
-                state[:3], radians(-angle), actual_speed, candidates
+                fix, radians(-angle), rig.encoder, predicted
             )
         else:
             command, delta = 0.0, last
         last = delta
-        target = guard.limit(command, delta, rig.speed, state, objects, GOAL, hold)
+        target = guard.limit(
+            command, delta, max(rig.speed, rig.encoder), estimate, objects, GOAL, hold
+        )
         new_person = person
         if case == "crossing" and x >= 94:
+            rig.second = (second[0], min(goal + 27, second[1] + 0.28))
             new_person = (person[0], min(goal + 27, person[1] + 0.28))
         frames.append(
             dict(
                 time=round(k * 0.2, 2),
                 pose=[round(v, 5) for v in state],
+                fix=None if reason else fix,
+                rtkReason=reason,
+                encoder=rig.encoder,
                 person=person,
+                people=people,
+                tracks=[asdict(t) for t in tracks],
+                pending=sorted(crossing.pending),
                 detections=candidates,
                 hold=hold,
                 v=actual_speed,
@@ -201,6 +269,16 @@ def mission(stack, case, root, data):
         new = rig.advance(target, delta, new_person, ramp=ramp)
         actual_speed = hypot(new[0] - x, new[1] - y) / 0.2
         gap = sweep(state, new, objects, (person, new_person))
+        if second:
+            gap = min(gap, sweep(state, new, objects, (second, rig.second)))
+            if (
+                hypot(
+                    rig.observed_second[0] - rig.second[0],
+                    rig.observed_second[1] - rig.second[1],
+                )
+                > 0.02
+            ):
+                raise RuntimeError("second worker pose failed to update")
         worst = min(worst, gap)
         if (
             hypot(
@@ -226,9 +304,17 @@ def mission(stack, case, root, data):
         ok = (
             ok
             and stopped
+            and dual >= 3
             and true_confirmations >= 3
             and crossing.seen
             and not crossing.hold
+        )
+    if case == "rtk_loss":
+        ok = (
+            ok
+            and reason == "NOT_FIXED"
+            and next((f["time"] for f in frames if f["trip"]), None) == 8.0
+            and all(f["command"] == 0 and f["fix"] is None for f in frames if f["trip"])
         )
     if case == "blind":
         ok = (
@@ -239,9 +325,15 @@ def mission(stack, case, root, data):
     return dict(
         report,
         result=status,
+        localization="simulated dual antenna RTK GGA + HDT",
+        rtkReason=reason,
+        rtkRms=(sum(v * v for v in distances) / len(distances)) ** 0.5,
+        rtkMax=max(distances),
         nav2Succeeded=arrived,
         commands=nav.count,
         confirmedFrames=confirmations,
+        dualFrames=dual,
+        hogConfirmations=generic,
         workerFrames=true_confirmations,
         falseDetections=false_confirmations,
         passed=bool(ok),

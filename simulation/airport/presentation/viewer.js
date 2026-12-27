@@ -90,8 +90,7 @@ if(gl){
    item(wheelMesh,local(-1.64,side*.425,.51),[.33,.11,.33],dark,t)
   }
   }
-  if(f){
-   const [px,py]=f.person
+  if(f)for(const [px,py] of f.people){
    item(block,[px,py,1.14],[.42,.52,.65],[1,.4,.04])
    item(block,[px,py,1.62],[.28,.28,.31],yellow)
    for(let j of [-1,1]){

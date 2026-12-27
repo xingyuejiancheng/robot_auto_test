@@ -94,6 +94,8 @@ public:
     Towing trailer{start.yaw+tf2::getYaw(joint.transform.rotation),
                    obstacles,parts_,offset_,main_,max_angle_};
     last_.speed=std::max(0.,velocity.linear.x);
+    trailer.speed=last_.speed;
+    trailer.dt=.2;
     try {
       last_=solver_->solve(start,last_,preview,limit_,[](double,double){return 0.;},trailer);
     } catch(const std::runtime_error& e) {throw nav2_core::NoValidControl(e.what());}

@@ -1,6 +1,6 @@
 # 机场无杆牵引 · RWY 09
 
-在虚构的关闭跑道上开始。假设牵引车已经夹紧并举升前起落架。双前轮离地 0.18 m，主轮自由滚动。目标是把前轮停到 A12 或 B07 停止线。当前未模拟驶入抱轮、夹紧、举升和释放过程。仿真中所有尺寸、质量与预警阈值均为测试假设，禁止用于真实飞机操作或安全定限。
+从虚构的关闭跑道牵引飞机到 A12 或 B07。先在独立 Gazebo 台架验证对准、合拢与举升，再以双前轮离地 0.18 m 的锁定车组启动导航。到位停稳后在台架上验收释放。各阶段分别仿真。车组依赖仿真双天线 RTK 固定解与真北航向。所有尺寸、质量与阈值均为测试假设，禁止用于真实飞机操作或安全定限。
 
 [分层架构、数据流和 MPPI 公式](airport-architecture.md)
 
@@ -25,15 +25,16 @@ docker compose -f simulation/compose.yaml run --rm nav airport crossing load
 
 镜像基于 Jazzy + Harmonic。启动后关闭外部网络。已有带编译工具、OpenCV、Gazebo 和 Nav2 的旧版开发镜像时，可用 `docker compose -f simulation/offline.yaml run --rm nav airport` 挂载新版源码。启动器检测到镜像控制器与源码不一致会在临时目录重建插件。直接在已安装依赖的 Jazzy 容器中可执行 `bash examples/gazebo.sh airport`。保证同一 ROS_DOMAIN_ID 内只有一个机场任务。
 
-## 六组回归
+## 七组回归
 
 | 参数 | 预期终态 | 验收 |
 |---|---|---|
 | arrival | ARRIVED | A12，Nav2 返回成功，停稳 |
-| crossing | ARRIVED | B07，识别横穿人员至少三帧，实测停车，恢复后到位 |
+| crossing | ARRIVED | B07，双人同时被相机确认至少三帧，实测停车，逐人清空后到位 |
 | closed | BLOCKED | 规划阶段拒绝出发，不启动控制器 |
 | angle | ANGLE | 测试阈值 5° / 10°，先预警后锁停 |
 | load | LOAD | 测试阈值 8 / 20 kN，分段加速，关节水平合力先预警后锁停 |
+| rtk_loss | RTK | 第 8 s 将 GGA 质量从 4 切到 5，撤销定位，锁停且无新行驶指令 |
 | blind | SENSOR | 第 8 s 起在适配器输出端丢弃相机帧，须触发制动 |
 
 - 后轴目标 (160, ±32) m，前轮目标 (158.36, ±32) m。Nav2 后轴目标容差 0.17 m。停稳验收要求前轮与后轴误差各小于 0.4 m，飞机航向误差小于 1.5°。实测分段扫掠间距下界须为正，此为保守的二维近似。
@@ -41,9 +42,29 @@ docker compose -f simulation/compose.yaml run --rm nav airport crossing load
 - 在 results/airport.随机串 中打开 index.html。WebGL 可切换抱轮近景和整机视角，俯视可查看碰撞包络。识别按钮定位一帧带框的 Gazebo RGB 快照，随附 scan.json 保存同一时刻距离数据。三维展示按位姿重建，轮胎转动与行人动作简化。打开某个场景目录的 airport.sdf 只能查看初始布置。
 - 每个批次写入 JUnit、summary.json、原始 run.json 和各进程日志，失败或超时返回非零。常规 GitHub CI 运行几何、保护和 MPPI 测试。完整场景回归在仿真容器运行。
 
+## 定位、报文复算与接收机检查
+
+在仓库根目录将下方目录换成本次批次路径。第一条命令会逐帧重算定位并检查制动和抱轮记录。第二条输出时间、后轴东向坐标、北向坐标与弧度航向。将 arrival 改为 rtk_loss 时，单独的解算命令应在第一条浮点解处以非零状态退出，整批验收则要求该停车场景通过。
+
+```sh
+batch=results/airport.随机串
+python3 -m simulation.airport.application.verify "$batch"
+python3 -m simulation.airport.application.rtk_check "$batch/arrival/rtk.jsonl" --origin 31 118 --arm 2.8 0.15
+```
+
+rtk.jsonl 每行包含原始 gga、hdt 及同一单调时基上的 stamp、heading_stamp 和 now，单位为秒。仿真先稳定 0.5 秒，再从任务时间 0 开始记录。每个控制周期有两对报文，第一对用于扫描投影，第二对用于导航。无效后锁存并停止消费。run.json 的 pose 是验收真值，fix 是解算值。起步定位无效直接终止，不发送动作。
+
+在 Linux 上可只读检查已配置好串口参数、连续交替输出 GGA 和 HDT 的接收机。请将设备、WGS84 测量原点、天线相对后轴的前向和左向偏移以及航向修正替换为实测值。下列数字仅供仿真核对。也可用 - 从实时管道读入。录制文件使用上方带时戳的 JSONL 模式，不能将历史 NMEA 文件高速送入实时模式。
+
+```sh
+python3 -m simulation.airport.application.rtk_check --live /dev/ttyUSB0 --origin 31 118 --arm 2.8 0.15 --heading-bias 0
+```
+
+实时模式按主机接收时刻配对，启动等候最多两秒，之后超过 300 ms 无报文或报文失配即停止。程序不写串口、不提供差分改正服务、不发布 TF 或驾驶指令。接收机须自行获取改正数。HDT 无定向质量位，接入车辆之前还需验证基线固定状态、真实时间同步与独立停车链路。
+
 ## 重训相机分类器
 
-在配置好 ROS 2 和 Gazebo 的容器内执行。原始样本是一组着橙色反光背心的地勤人员和一组设备箱，在不同距离和方位各生成 96 帧。每四帧留出一帧，余下 144 帧拟合分类器。验证只覆盖同一仿真资产的不同位置，不能外推到真实行人。
+以下步骤仅重训仿真地勤分类器。另一路 OpenCV HOG 使用自带行人 SVM。在配置好 ROS 2 和 Gazebo 的容器内执行。原始样本是一组着橙色反光背心的地勤人员和一组设备箱，在不同距离和方位各生成 96 帧。每四帧留出一帧，余下 144 帧拟合分类器。验证只覆盖同一仿真资产的不同位置，不能外推到真实行人。
 
 ```sh
 for split in workers bins fit; do

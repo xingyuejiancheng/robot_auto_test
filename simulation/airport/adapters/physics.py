@@ -14,7 +14,8 @@ from ..algorithms.vehicle import BASE, TRACK, R, OFFSET
 
 
 class Rig:
-    def __init__(self, sdf, person):
+    def __init__(self, sdf, person, second=None):
+        self.second = second
         self.force = self.speed = self.peak = 0.0
         self.stamp = -1.0
         self.bus = Node()
@@ -65,6 +66,9 @@ class Rig:
         if not self.links:
             world = gz.World(gz.world_entity(ecm))
             self.walker = gz.Model(world.model_by_name(ecm, "walker"))
+            if self.second:
+                self.other = gz.Model(world.model_by_name(ecm, "walker2"))
+                self.other_link = gz.Link(self.other.canonical_link(ecm))
             self.worker = gz.Link(self.walker.canonical_link(ecm))
             model = gz.Model(world.model_by_name(ecm, "tow"))
             for name in ("tug", "jet"):
@@ -82,6 +86,8 @@ class Rig:
             for joint in self.joints.values():
                 joint.enable_position_check(ecm)
         if self.tick % 20 == 0:
+            if self.second:
+                self.other.set_world_pose_cmd(ecm, Pose3d(*self.second, 0, 0, 0, 0))
             self.walker.set_world_pose_cmd(ecm, Pose3d(*self.person, 0, 0, 0, 0))
         speed, delta = self.cmd
         self.speed += max(-0.8 * STEP, min(self.ramp * STEP, speed - self.speed))
@@ -115,6 +121,19 @@ class Rig:
             self.sensor_pose = self.state[:3]
         p = self.worker.world_pose(ecm).pos()
         self.observed_person = (p.x(), p.y())
+        if self.second:
+            q = self.other_link.world_pose(ecm).pos()
+            self.observed_second = (q.x(), q.y())
+        distance = (
+            sum(
+                self.joints["rear_" + side + "_spin"].position(ecm)[0]
+                for side in ("l", "r")
+            )
+            * R
+            / 2
+        )
+        self.encoder = (distance - getattr(self, "distance", distance)) / (20 * STEP)
+        self.distance = distance
         self.joint = self.joints["nose"].position(ecm)[0]
 
     def advance(self, v, d, person, dt=0.2, ramp=0.45):
