@@ -1,12 +1,33 @@
-# Robot Scenario Regression
+# 机器人仿真与回归测试 · Robot Simulation & Regression
 
-用同一份 JSON 场景复测 ROS 2 和 MQTT 设备，在 CI 中按车型和版本分组执行。Node.js 24 管理步骤、超时、断言和证据，Python 负责通信。项目采用 [MIT](LICENSE) 许可，示例均使用合成数据。
+项目标识为 `robot-simulation-regression`，GitHub 仓库仍为 [xingyuejiancheng/robot_auto_test](https://github.com/xingyuejiancheng/robot_auto_test)。现有克隆地址和脚本入口继续有效。
+
+以机场无杆牵引车为主场景，验证机器人从收到任务、规划路径到停车的行为。项目还提供差速和阿克曼底盘仿真、ROS 2 / MQTT 消息回归及按车型版本组织的 CI 测试。采用 [MIT](LICENSE) 许可。
+
+| 想验证什么 | 从哪里开始 | 主要证据 |
+|---|---|---|
+| 牵引飞机能否到位、遇到地勤是否让行、故障时是否锁停 | [机场运行与验收](docs/airport.md) · [算法和数据流](docs/airport-architecture.md) | 三维回放、传感器记录、逐帧状态和 JUnit |
+| 车辆转角、轮速和实际运动是否一致 | [阿克曼底盘](docs/ackermann.md) | 关节数据和俯视回放 |
+| 两种 MPPI 的轨迹、耗时和终点误差 | [Nav2 基准](docs/simulation.md) | 会话报告和 CSV 对比 |
+| 一组指令能否在多种设备和版本上一致执行 | [本地演示](#本地消息回归) · [协议接入](docs/integration.md) · [车型回归](#车型回归) | 请求、回执和断言明细 |
+
+[总体架构、入口与证据格式](docs/architecture.md) · [贡献与验证](CONTRIBUTING.md) · [CI](.github/workflows/verify.yml)
+
+**使用边界**　机场、车辆和地勤数据均为仿真设定。机场接收机检查接口只读，牵引控制仅供仿真。通用运行器的 `external` 模式会向指定设备发送命令，需要隔离环境和独立安全措施。
 
 ## 机场无杆牵引
 
-[从 RWY 09 到 A12 / B07 的运行与验收](docs/airport.md) · [分层设计与数据流](docs/airport-architecture.md)
+在关闭跑道上将飞机牵引至 A12 或 B07。Gazebo 台架验证抱轮举升，双天线 RTK 仿真报文提供牵引车定位。Nav2 NavigateToPose 调用机场规划插件和车组 MPPI，预测机身航向、机轮偏角、载荷及翼尖扫掠。激光与 RGB 联合跟踪两名地勤人员。七组回归覆盖到位、双人让行、封路、偏角、过载、相机丢帧和 RTK 浮点解。每批输出三维回放、原始报文和 JUnit。
 
-在关闭跑道上将飞机牵引至 A12 或 B07。Gazebo 台架验证抱轮举升，双天线 RTK 仿真报文提供牵引车定位。Nav2 NavigateToPose 调用机场规划插件和车组 MPPI，预测机身航向、机轮偏角、载荷及翼尖扫掠。激光与 RGB 联合跟踪两名地勤人员。七组回归覆盖到位、双人让行、封路、偏角、过载、相机丢帧和 RTK 浮点解。每批输出三维回放、原始报文和 JUnit。实机接收机接口只读，驾驶功能仅供仿真。
+从仓库根目录执行。先按[准备步骤](docs/airport.md#准备和运行)校验配套客机模型，再构建镜像。需要 Docker Compose v2 和 Python 3.10+。
+
+```sh
+python3 -m simulation.airport.assets
+docker compose -f simulation/compose.yaml build nav
+docker compose -f simulation/compose.yaml run --rm nav airport crossing load
+```
+
+打开本次输出的 `results/airport.*/index.html`。[交互回放](docs/airport.md#交互回放与排查)支持逐帧查看转向、速度、间距与传感器状态，点击事件或曲线定位，跨场景对比并导出 CSV。先看 `crossing` 中两名地勤依次离开时的车速，再看 `load` 中的预警和锁停。后者预期终态为 `LOAD`，按预期停车也可通过验收。省略 `crossing load` 运行全部七组。改动源码或模型后请重新构建镜像。
 
 ## 四轮阿克曼底盘
 
@@ -27,7 +48,7 @@ docker compose -f simulation/compose.yaml build nav
 docker compose -f simulation/compose.yaml run --rm nav bicycle navigation
 ```
 
-## 五分钟跑通
+## 本地消息回归
 
 只需 Node.js 24，无需安装 npm 依赖。在仓库根目录执行以下命令。
 
@@ -97,8 +118,6 @@ release 使用 Trailbot 2.0 和 Dockbot 1.1，legacy 使用两个 1.0 版本。�
 - 每次运行产生 summary.json、原始场景、槽位详情、index.html 和 junit.xml。JUnit 每个会话一条记录。PASS 表示全通过，FAIL 表示断言不符，BLOCKED 表示环境未就绪，TIMEOUT 表示超时，ERROR 表示执行或证据异常。
 - 证据校验重算断言并核对事件顺序、请求、响应、进程结果和配置。建议传入仓库原始场景及外部配置进行比对。报告没有数字签名，不能证明来源真实性。日志可能含设备数据，分享前请审查。
 
-## 开发与范围
+## 如何判断验证范围
 
-[贡献及测试](CONTRIBUTING.md) · [设计调研](RESEARCH.md) · [CI](.github/workflows/verify.yml)
-
-当前内置模型验证消息和任务状态，无法评估真实运动安全性。Nav2 容器仿真单独运行，默认 CI 验证通信和控制算法。后续计划包括轨迹与碰撞指标、基线对比、更多设备协议和资源调度。历史 [v0.1 流水线](https://github.com/xingyuejiancheng/robot_auto_test/actions/runs/50777493376) 仅对应旧实现。
+默认 [CI](.github/workflows/verify.yml) 覆盖程序测试、控制算法、模拟设备通信和车型矩阵。完整 Gazebo 场景需要单独执行。每次运行保留对应的场景、版本和报告，按[证据说明](docs/architecture.md#如何复核结果)选择校验工具。设计背景见[多车型回归调研](RESEARCH.md)。

@@ -9,7 +9,7 @@
 | 层 | 入口 | 输入与责任 | 输出 |
 |---|---|---|---|
 | 通用回归 | [run.mjs](../run.mjs)、[fleet.mjs](../fleet.mjs)、[transport.py](../transport.py) | Node.js 管理 JSON 场景、超时与断言，Python 对接 ROS 2 和 MQTT | 设备会话、证据、报告 |
-| 仿真运行时 | [compose.yaml](../simulation/compose.yaml)、[gazebo.sh](../examples/gazebo.sh) | ROS 2 Jazzy、Gazebo Harmonic、Nav2 与 C++ 插件。分流 TurtleBot3、阿克曼底盘和机场任务 | 对应仿真进程 |
+| 仿真运行时 | [compose.yaml](../simulation/compose.yaml)、[run.sh](../simulation/run.sh) | ROS 2 Jazzy、Gazebo Harmonic、Nav2 与 C++ 插件。分流 TurtleBot3、阿克曼底盘和机场任务 | 对应仿真进程 |
 | 机场应用 | [batch.py](../simulation/airport/batch.py)、[mission.py](../simulation/airport/application/mission.py)、[tow.xml](../simulation/airport/application/tow.xml) | 按机位选路，控制阶段切换、传感器有效性、故障注入、动作结果及验收 | 目标、控制请求、任务终态 |
 | 纯算法 | [algorithms](../simulation/airport/algorithms/)、[mppi.hpp](../simulation/controller/mppi.hpp) | 坐标解算、碰撞几何、机轮角度、载荷估计、视觉分类、多目标跟踪、限速和采样优化 | 后轴位姿、候选轨迹、障碍、保护决策 |
 | Gazebo 适配 | [world.py](../simulation/airport/adapters/world.py)、[handling.py](../simulation/airport/adapters/handling.py)、[physics.py](../simulation/airport/adapters/physics.py)、[rtk.py](../simulation/airport/adapters/rtk.py) | 创建 SDF、运行 DART、施加执行器命令，生成接收机数据并采集传感器 | NMEA、轮速、关节角、力、激光、RGB、验收真值 |

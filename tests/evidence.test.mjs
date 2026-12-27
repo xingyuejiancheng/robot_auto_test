@@ -1,4 +1,4 @@
-// Run with Node.js 24 from the root of robot_auto_test. Only temporary copies are modified.
+// Run with Node.js 24 from the repository root. Only temporary copies are modified.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

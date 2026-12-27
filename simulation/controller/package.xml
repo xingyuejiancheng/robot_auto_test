@@ -1,7 +1,7 @@
 <package format="3">
   <name>regression_mppi</name>
   <version>0.1.0</version>
-  <description>Forward bicycle MPPI for simulation regression</description>
+  <description>Nav2 bicycle and towing MPPI controllers and airport route planner</description>
   <maintainer email="xingyuejiancheng@users.noreply.github.com">xingyuejiancheng</maintainer>
   <license>MIT</license>
   <buildtool_depend>ament_cmake</buildtool_depend>

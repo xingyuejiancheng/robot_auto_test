@@ -33,7 +33,7 @@ node verify-report.mjs "$dir" external scenarios/lifecycle.json examples/mqtt.js
 
 ## Nav2 与 Gazebo（实验性）
 
-优先使用[独立仿真容器](simulation.md)，其中包含 Gazebo、Nav2、官方控制器及自研插件。仓库中的 examples/gazebo.sh 由镜像入口调用。
+优先使用[独立仿真容器](simulation.md)，其中包含 Gazebo、Nav2、官方控制器及自研插件。镜像以 [simulation/run.sh](../simulation/run.sh) 启动，旧版镜像可继续调用 [examples/gazebo.sh](../examples/gazebo.sh)。
 
 已有独立且定位就绪的仿真时，可在主机上加载 Jazzy 环境，调整目标配置和场景中的可达坐标，再运行外部客户端。x、y 使用米，yaw 使用弧度。
 

@@ -2,10 +2,12 @@
 set -eo pipefail
 cd "$(dirname "$0")/../.."
 source /opt/ros/jazzy/setup.bash
+source simulation/process_group.sh
 export GZ_PARTITION="drive_$$" ROS_DOMAIN_ID=31 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-export ACK_MODE=physics
+export ACK_MODE=physics LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2
 mkdir -p results
-export RESULTS_DIR=$(mktemp -d "$PWD/results/drive.XXXXXXXX")
+RESULTS_DIR=$(mktemp -d "$PWD/results/drive.XXXXXXXX")
+export RESULTS_DIR
 chmod 755 "$RESULTS_DIR"
 echo "$RESULTS_DIR"
 python3 simulation/ackermann/model.py "$RESULTS_DIR" --physics-only
@@ -13,14 +15,7 @@ gz sdf -k "$RESULTS_DIR/arena.sdf"
 setsid ros2 launch "$PWD/simulation/ackermann/arena.launch.py" > "$RESULTS_DIR/gazebo.log" 2>&1 &
 pid=$!
 stop_drive() {
-  kill -INT -- "-$pid" 2>/dev/null || true
-  for i in {1..40}; do
-    kill -0 -- "-$pid" 2>/dev/null || break
-    sleep 0.25
-  done
-  kill -TERM -- "-$pid" 2>/dev/null || true
-  wait "$pid" || true
-  kill -KILL -- "-$pid" 2>/dev/null || true
+  stop_launch_group "$pid"
   touch "$RESULTS_DIR/shutdown.log"
   python3 simulation/check_exit.py "$RESULTS_DIR" || exit 1
 }
