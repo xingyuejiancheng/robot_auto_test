@@ -134,7 +134,7 @@ function plotHandling(){
   rows.forEach((q,j)=>{
    if(rows[j-1]?.phase!==q.phase){
     c.fillStyle='#2b5265';c.fillRect(x(j),48,1,115)
-    c.fillStyle='#bed3df';c.fillText(names[q.phase],x(j),189)
+    c.fillStyle='#bed3df';c.fillText(names[q.phase],x(j),i&&j===0?76:189)
    }
   })
   c.beginPath()
