@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四轮阿克曼 | Gazebo 轨迹回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:36px 5%;max-width:1200px;background:#eff3f5;color:#142d40;font:16px system-ui}
+header{font-size:12px;letter-spacing:.15em;font-weight:700;color:#007e80}h1{font-size:clamp(23px,4vw,36px);margin:8px 0 20px}
+main{border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 7px 28px #1631420c}
+canvas{width:100%;display:block}section{padding:20px 4%}button{border:0;border-radius:8px;cursor:pointer;padding:10px 15px;font:inherit;color:inherit;background:#edf2f4}
+button.on,#play{background:#006c74;color:white}nav,footer{display:flex;align-items:center;gap:10px}
+input{flex:1;width:20%;accent-color:#006c74}output,b{font:600 1.1em ui-monospace,monospace}
+nav{margin-top:15px;flex-wrap:wrap}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:16px;margin:23px 0 7px}
+small{display:block;margin-bottom:6px;color:#476071}p{line-height:1.7;font-size:14px;color:#536470}
+@media(max-width:600px){body{padding:18px 3%}button{padding:7px 10px}output{font-size:.85em}}
+</style>
+<header>GAZEBO HARMONIC　 /　 ACKERMANN</header><h1>四轮底盘 · 运动回放</h1>
+<main>
+<canvas width="1800" height="800" aria-label="车辆真值轨迹与转向角"></canvas>
+<section>
+<footer><button id="play">播放</button><input id="seek" aria-label="仿真时间" type="range" min="0" step=".01"><output></output></footer>
+<nav></nav><article></article>
+</section></main>
+<p>俯视示意依照 Gazebo 实测位姿和关节角绘制，未使用预测轨迹。橙色标记表示车头，青色线为后轴中心轨迹。下方显示当前采样和本阶段稳态半径。正角表示左转。单位为米、秒和弧度。</p>
+<script>
+const data=/*TELEMETRY*/null;
+const $=s=>document.querySelector(s), ctx=$('canvas').getContext('2d'), range=$('#seek');
+const steps=Object.entries(data.results), names=['直行','左转','右转','停车'];
+range.max=data.truth.at(-1)[0];range.value=data.results.left.steadyFrom+.25;
+let playing=false, last;
+const fields=['左前轮转角','右前轮转角','左后轮 rad/s','右后轮 rad/s','稳态半径 m'];
+for(const f of fields)$('article').insertAdjacentHTML('beforeend','<div><small>'+f+'</small><b></b></div>');
+for (let i=0;i<steps.length;i++){
+ const btn=document.createElement('button');btn.textContent=names[i]+(steps[i][1].passed?' ✓':' ×');
+ btn.onclick=()=>{pause();range.value=steps[i][1].steadyFrom+.25;draw()};$('nav').append(btn)
+}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function circle(x,y,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.arc(x,y,r,0,7);ctx.fill()}
+function car(j) {
+ rect(-.18,-.21,1.36,.42,'#20b7bf');rect(-.09,-.19,1.07,.38,'#19394d');
+ rect(1.13,-.21,.055,.42,'#ffb049');circle(.45,0,.09,'#ffa739');circle(.45,0,.054,'#263f52');
+ for(const x of [0,1]){
+  rect(x-.022,-.32,.044,.64,'#94b8c5');
+  for(const sign of [-1,1]){
+   ctx.save();ctx.translate(x,sign*.32);if(x)ctx.rotate(sign>0?j.left_steer:j.right_steer);
+   rect(-.15,-.046,.30,.092,'#040f19');rect(-.14,-.036,.28,.072,'#69869b');
+   for(let h=-.12;h<.14;h+=.04)rect(h,-.036,.012,.072,'#112333');
+   rect(.11,-.035,.022,.07,'#ffc369');ctx.restore()
+  }
+ }
+}
+function draw(){
+ const t=+range.value, pts=data.truth.filter(p=>p[0]<=t), p=pts.at(-1)||data.truth[0];
+ const j=data.joints.findLast(j=>j.time<=t)||data.joints[0];
+ const idx=Math.max(0,steps.findLastIndex(s=>s[1].start<=t)), row=steps[idx][1];
+ $('output').textContent=t.toFixed(2)+' / '+Number(range.max).toFixed(2)+' s';
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===idx));
+ [j.left_steer*180/Math.PI,j.right_steer*180/Math.PI,j.rear_left_spin,j.rear_right_spin,row.radiusM].forEach((n,i)=>{
+ document.querySelectorAll('b')[i].textContent=n==null?'—':(i<2?n.toFixed(1)+'°':Math.abs(n).toFixed(3))});
+ ctx.setTransform(1,0,0,1,0,0);rect(0,0,1800,800,'#102639');
+ ctx.translate(630,495);ctx.scale(242,-242);
+ for(let k=-6;k<12;k++)rect(k*.5,-3,.004,6,'#244154');
+ for(let k=-4;k<6;k++)rect(-3,k*.5,9,.004,'#244154');
+ for(const [arr,color,width] of [[data.truth,'#50738a',.018],[pts,'#45ded0',.028]]){
+  ctx.beginPath();for(const [,x,y] of arr)ctx.lineTo(x,y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+ }
+ circle(-2,-.5,.045,'#fff');ctx.translate(p[1],p[2]);ctx.rotate(p[3]);car(j);
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#eef8ff';ctx.font='bold 34px system-ui';ctx.fillText(names[idx],54,66);
+ rect(54,731,242,4,'#c3e2e8');ctx.font='26px system-ui';ctx.fillText('1 m',145,717)
+}
+function pause(){playing=false;$('#play').textContent='播放'}
+function tick(now){if(!playing)return;range.value=+range.value+(now-last)/1000;last=now;draw();
+ if(+range.value>=+range.max-.01)pause();else requestAnimationFrame(tick)}
+$('#play').onclick=()=>{if(playing)return pause();if(+range.value>=+range.max-.01)range.value=0;
+ playing=true;last=performance.now();$('#play').textContent='暂停';requestAnimationFrame(tick)};
+range.oninput=()=>{pause();draw()};draw()
+</script></html>

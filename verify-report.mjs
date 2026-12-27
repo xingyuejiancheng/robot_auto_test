@@ -1,4 +1,4 @@
-import { verifyMotion } from './src/telemetry.mjs';
+import { verifyMotion, verifyWorldMotion } from './src/telemetry.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -41,7 +41,10 @@ for (const { slot, transport, namespace, rosDomainId } of slots) {
   const plugin = summary.config?.expectedPlugin;
   if (plugin) {
     assert.equal(events[0].payload.plugin, plugin);
-    for (const step of row.results) verifyMotion(step.request, step.actual, plugin);
+    for (const step of row.results) {
+      verifyMotion(step.request, step.actual, plugin);
+      if (summary.config.simGroundTruth) verifyWorldMotion(step.request, step.actual);
+    }
   }
   assert.deepEqual(row.request, row.results[0].request);
   assert.deepEqual(row.response, row.results[0].actual);

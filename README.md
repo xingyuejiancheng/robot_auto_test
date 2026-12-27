@@ -2,6 +2,16 @@
 
 用同一份 JSON 场景复测 ROS 2 和 MQTT 设备，在 CI 中按车型和版本分组执行。Node.js 24 管理步骤、超时、断言和证据，Python 负责通信。项目采用 [MIT](LICENSE) 许可，示例均使用合成数据。
 
+## 四轮阿克曼底盘
+
+[四轮模型、仿真与验收说明](docs/ackermann.md)。Gazebo 原生转向系统驱动两只后轮、两只前轮独立转向。先做底盘几何测试，再由 Nav2 控制车辆，比较轮式里程计、地图定位和世界位姿。
+
+```sh
+docker compose -f simulation/compose.yaml build nav
+docker compose -f simulation/compose.yaml run --rm nav ackermann drive
+docker compose -f simulation/compose.yaml run --rm nav ackermann bicycle turn
+```
+
 ## Gazebo 导航回归
 
 [运行容器和比较两种 MPPI 控制器](docs/simulation.md)。在无界面 Gazebo 中启动 Nav2，验证仿真时间、控制器、运动轨迹与终点误差。使用官方控制器或本仓库的 C++ 单轨模型插件。

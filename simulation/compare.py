@@ -40,6 +40,9 @@ def read_result(directory):
             response = session["response"]
             for key in ["positionErrorM", "yawErrorRad", "simSec", "durationSec", "pathLengthM", "odomSamples"]:
                 row[key] = round(response[key], 5)
+            for key in ["worldErrorM", "worldYawErrorRad"]:
+                if key in response:
+                    row[key] = round(response[key], 5)
     return row
 
 

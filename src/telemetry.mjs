@@ -21,3 +21,19 @@ export function verifyMotion(request, actual, plugin) {
   assert.ok(Math.abs(Math.hypot(x - request.x, y - request.y) - actual.positionErrorM) < 1e-6);
   assert.ok(Math.abs(Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) - actual.yawErrorRad) < 1e-6);
 }
+
+// The simulator world shares the map origin. Never substitute wheel odometry.
+export function verifyWorldMotion(request, actual) {
+  const points = actual.worldTrajectory;
+  assert.ok(Array.isArray(points) && points.length >= 2);
+  let last = -Infinity;
+  for (const point of points) {
+    assert.ok(point.length === 4 && point.every(Number.isFinite) && point[0] > last);
+    last = point[0];
+  }
+  const [, x, y, yaw] = points.at(-1);
+  const angle = yaw - request.yaw;
+  assert.ok(Math.abs(Math.hypot(x - request.x, y - request.y) - actual.worldErrorM) < 1e-6);
+  assert.ok(Math.abs(Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) - actual.worldYawErrorRad) < 1e-6);
+  assert.ok(Math.hypot(x - points[0][1], y - points[0][2]) > 0.15);
+}

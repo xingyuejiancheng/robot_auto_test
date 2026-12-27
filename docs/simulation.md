@@ -1,5 +1,7 @@
 # Nav2 MPPI 容器回归
 
+本文介绍原有差速底盘基准。独立四轮模型请看[阿克曼底盘](ackermann.md)。
+
 项目使用 ROS 2 Jazzy、Gazebo Harmonic、Nav2 的 tb3_sandbox 和 TurtleBot3 Waffle。容器包含 Node.js 24、运行器、Python 动作客户端、ROS 与 Gazebo 桥接、地图、模型和已编译的插件。使用软件渲染，无需桌面或宿主机 ROS。只在隔离仿真中使用。
 
 ## 从仓库根目录运行

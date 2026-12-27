@@ -37,6 +37,16 @@ def navigate(cfg, emit):
 
     base = cfg.get("baseFrame", "base_link")
     observed = []
+    truth = []
+
+    def collect_truth(message):
+        p = message.pose.pose.position
+        q = message.pose.pose.orientation
+        stamp = message.header.stamp
+        t = stamp.sec + stamp.nanosec * 1e-9
+        if not truth or t - truth[-1][0] >= 0.04:
+            yaw = math.atan2(2*(q.w*q.z + q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
+            truth.append([t, p.x, p.y, yaw])
     plugin = None
 
     def collect(message):
@@ -54,6 +64,8 @@ def navigate(cfg, emit):
             from nav_msgs.msg import Odometry
             from rclpy.qos import qos_profile_sensor_data
             node.create_subscription(Odometry, "/odom", collect, qos_profile_sensor_data)
+            if cfg.get("simGroundTruth"):
+                node.create_subscription(Odometry, "/truth", collect_truth, qos_profile_sensor_data)
             for name in ("controller_server", "bt_navigator", "docking_server"):
                 state = node.create_client(GetState, "/" + name + "/get_state")
                 while monotonic() < startup:
@@ -90,6 +102,7 @@ def navigate(cfg, emit):
             pose.orientation.z = math.sin(req["yaw"] / 2)
             pose.orientation.w = math.cos(req["yaw"] / 2)
             observed.clear()
+            truth.clear()
             sim_start = node.get_clock().now().nanoseconds
             start = monotonic()
             deadline = start + step["timeoutMs"] / 1000 - 0.25
@@ -121,6 +134,12 @@ def navigate(cfg, emit):
                 out.update(plugin=plugin, simSec=elapsed, pathLengthM=length,
                            odomSamples=len(observed), trajectory=observed,
                            moved=elapsed > 0 and len(observed) >= 2 and length > 0.15)
+            if cfg.get("simGroundTruth"):
+                if len(truth) < 2:
+                    raise RuntimeError("No Gazebo world trajectory")
+                _, x, y, yaw = truth[-1]
+                out.update(worldTrajectory=truth, worldErrorM=math.hypot(x-req["x"], y-req["y"]),
+                           worldYawErrorRad=abs(math.remainder(yaw-req["yaw"], math.tau)))
             out["durationSec"] = monotonic() - start
             emit("received", out)
     finally:

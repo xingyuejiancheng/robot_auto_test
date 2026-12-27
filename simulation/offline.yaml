@@ -1,0 +1,14 @@
+# Reuse the previous Jazzy runtime with the current checkout mounted read-only.
+services:
+  nav:
+    image: robot-regression-nav:jazzy
+    pull_policy: never
+    init: true
+    shm_size: 512m
+    network_mode: none
+    environment:
+      SOURCE_REVISION: ${SOURCE_REVISION:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ..:/project:ro
+      - ../results:/project/results

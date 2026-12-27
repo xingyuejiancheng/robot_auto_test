@@ -1,0 +1,7 @@
+{
+  "id": "ackermann-left",
+  "timeoutMs": 90000,
+  "request": { "command": "navigate", "x": 0.1, "y": 0.0, "yaw": 0.47 },
+  "expected": { "status": "SUCCEEDED" },
+  "limits": { "positionErrorM": 0.22, "yawErrorRad": 0.2, "durationSec": 85 }
+}

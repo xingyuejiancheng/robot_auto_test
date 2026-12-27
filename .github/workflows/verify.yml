@@ -30,6 +30,8 @@ jobs:
       - name: Validate simulation configuration and controller
         run: |
           docker compose -f simulation/compose.yaml config --quiet
+          docker compose -f simulation/offline.yaml config --quiet
+          bash -n simulation/ackermann/drive.sh
           bash -n examples/gazebo.sh
           g++ -O2 -std=c++17 simulation/controller/test.cpp -o /tmp/test_mppi
           /tmp/test_mppi

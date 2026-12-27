@@ -7,10 +7,16 @@ export AMENT_PREFIX_PATH="/opt/regression:$AMENT_PREFIX_PATH"
 export LD_LIBRARY_PATH="/opt/regression/lib:$LD_LIBRARY_PATH"
 export ROS_DOMAIN_ID=31 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 export LIBGL_ALWAYS_SOFTWARE=1 GZ_PARTITION="regression_$$" LP_NUM_THREADS=2
+vehicle=tb3
+if [[ ${1:-} == ackermann ]]; then
+  shift
+  if [[ ${1:-} == drive ]]; then exec bash simulation/ackermann/drive.sh; fi
+  vehicle=ackermann
+fi
 profile=${1:-stock}
 case "$profile" in stock|bicycle) ;; *) echo "Use stock or bicycle" >&2; exit 2;; esac
 mkdir -p results
-export RESULTS_DIR=$(mktemp -d "$PWD/results/$profile.XXXXXXXX")
+export RESULTS_DIR=$(mktemp -d "$PWD/results/$profile.$vehicle.XXXXXXXX")
 chmod 755 "$RESULTS_DIR"
 echo "Run: $RESULTS_DIR"
 GZ_REAL=$(command -v gz)
@@ -21,12 +27,22 @@ chmod +x "$wrapper/gz"
 export GZ_WAIT="$PWD/simulation/gz-wait.py"
 export PATH="$wrapper:$PATH"
 mission=${2:-navigation}
-case "$mission" in navigation|bend) ;; *) echo "Use navigation or bend" >&2; exit 2;; esac
-python3 simulation/profile.py "$profile" "$RESULTS_DIR" "$mission"
+case "$mission" in
+  navigation|bend) ;;
+  turn) [[ $vehicle == ackermann ]] || exit 2 ;;
+  *) echo "Use navigation, bend or ackermann turn" >&2; exit 2;;
+esac
+python3 simulation/profile.py "$profile" "$RESULTS_DIR" "$mission" "$vehicle"
 target="$RESULTS_DIR/target.json"
 scenario="$RESULTS_DIR/mission.json"
-setsid ros2 launch nav2_bringup tb3_simulation_launch.py headless:=True use_rviz:=False use_composition:=False \
-  params_file:="$RESULTS_DIR/params.yaml" x_pose:=-2.0 y_pose:=-0.5 >"$RESULTS_DIR/gazebo.log" 2>&1 &
+if [[ $vehicle == ackermann ]]; then
+  export ACK_MODE=navigation
+  launch=("$PWD/simulation/ackermann/arena.launch.py")
+else
+  launch=(nav2_bringup tb3_simulation_launch.py headless:=True use_rviz:=False use_composition:=False
+          params_file:="$RESULTS_DIR/params.yaml" x_pose:=-2.0 y_pose:=-0.5)
+fi
+setsid ros2 launch "${launch[@]}" >"$RESULTS_DIR/gazebo.log" 2>&1 &
 pid=$!
 stop_sim() {
   timeout 75 python3 simulation/shutdown.py "$pid" >"$RESULTS_DIR/shutdown.log" 2>&1 || echo "Lifecycle shutdown failed" >>"$RESULTS_DIR/shutdown.log"
