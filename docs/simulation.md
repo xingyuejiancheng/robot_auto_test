@@ -27,7 +27,7 @@ docker run --rm --init --network none --shm-size 512m \
 
 ## 验收和故障定位
 
-每个目录包含解析后的 params.yaml、target.json、mission.json、gazebo.log、shutdown.log 和带 UUID 的报告目录。检查命令退出码，导航成功后若关闭服务失败，整次命令也会失败。可在宿主机安装 Node.js 24 和 Python 3 后对指定目录重新校验并导出 CSV。
+每个目录包含解析后的 params.yaml、target.json、mission.json、gazebo.log、shutdown.log 和带 UUID 的报告目录。检查命令退出码，若生命周期服务超时，会向独立进程组发送 SIGINT，保留 shutdown.log 并在 CSV 标注回退。逐个核对启动和正常退出的 PID，缺失退出记录或进程崩溃均判失败。可在宿主机安装 Node.js 24 和 Python 3 后对指定目录重新校验并导出 CSV。
 
 ```sh
 python3 simulation/compare.py results/stock.* results/bicycle.* > comparison.csv
@@ -49,10 +49,10 @@ python3 simulation/compare.py results/stock.* results/bicycle.* > comparison.csv
 | 轨迹评分后重新生成噪声，导致样本与权重不对应 | 保存实际约束后的候选控制序列，减去最小代价后归一化并加权 |
 | 正态分布已设置标准差，采样后又乘以标准差 | 标准正态噪声只缩放一次，配置键与读取代码一致 |
 | 控制代价针对标称序列，采样间没有差异 | 对每条候选序列计算速度和转向变化代价 |
-| 每周期从当前速度重建标称序列 | 将上周期优化序列左移一步，保留热启动 |
+| 每周期从当前速度重建标称序列 | 将上周期优化序列左移一步，保留热启动并用横向偏差和目标朝向引导转角采样 |
 | 正最小速度影响停车 | 允许零速度，近目标降低期望速度，限制加速度和转角变化 |
 | 未独立复查加权后的路线 | 从局部膨胀代价地图取快照，拒绝未知、越界和高风险栅格，复查加权轨迹 |
 
 stock 使用 nav2_mppi_controller::MPPIController 的 Ackermann 模型，bicycle 使用 regression::Controller。统一 10 Hz、384 条样本、20 步、0.1 秒步长和 0.45 m/s 前进速度上限。轴距 1 米、最大转角 0.4 弧度，对应约 2.37 米最小转弯半径。官方插件允许低速后退以修正越界，自研插件仅前进，二者代价函数也不同。需要公平基准时应进一步对齐运动约束、重复试验并报告失败率。自研插件针对短程局部跟踪，长路径应先裁剪并建立近邻索引。障碍代价使用膨胀栅格的中心点检查，不能替代完整车身扫掠检查。
 
-独立算法测试可执行 `g++ -std=c++17 -O2 simulation/controller/test.cpp -o /tmp/test_mppi && /tmp/test_mppi`。它检查固定随机种子、控制变化边界、到达、全阻塞和非法配置。源码镜像固定 ROS 基础镜像摘要，APT 软件包随时间更新，离线包适合复现本轮依赖。
+独立算法测试可执行 `g++ -std=c++17 -O2 simulation/controller/test.cpp -o /tmp/test_mppi && /tmp/test_mppi`。它检查固定随机种子、控制变化边界、到达、左右转的横向位移与航向、全阻塞和非法配置。源码镜像固定 ROS 基础镜像摘要，APT 软件包随时间更新，离线包适合复现本轮依赖。

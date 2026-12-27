@@ -29,7 +29,7 @@ setsid ros2 launch nav2_bringup tb3_simulation_launch.py headless:=True use_rviz
   params_file:="$RESULTS_DIR/params.yaml" x_pose:=-2.0 y_pose:=-0.5 >"$RESULTS_DIR/gazebo.log" 2>&1 &
 pid=$!
 stop_sim() {
-  timeout 65 python3 simulation/shutdown.py >"$RESULTS_DIR/shutdown.log" 2>&1 || echo "Lifecycle shutdown failed" >>"$RESULTS_DIR/shutdown.log"
+  timeout 75 python3 simulation/shutdown.py "$pid" >"$RESULTS_DIR/shutdown.log" 2>&1 || echo "Lifecycle shutdown failed" >>"$RESULTS_DIR/shutdown.log"
   kill -INT -- "-$pid" 2>/dev/null || true
   for i in {1..40}; do
     kill -0 -- "-$pid" 2>/dev/null || break
@@ -40,10 +40,7 @@ stop_sim() {
   kill -KILL -- "-$pid" 2>/dev/null || true
   unlink "$wrapper/gz"
   rmdir "$wrapper"
-  if grep -Eq 'process has died|Segmentation fault|SIGSEGV' "$RESULTS_DIR/gazebo.log" || test -s "$RESULTS_DIR/shutdown.log"; then
-    echo "Inspect $RESULTS_DIR/gazebo.log and shutdown.log" >&2
-    exit 1
-  fi
+  python3 simulation/check_exit.py "$RESULTS_DIR" || exit 1
 }
 trap stop_sim EXIT
 trap 'exit 130' INT TERM

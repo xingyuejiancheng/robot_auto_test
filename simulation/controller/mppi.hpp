@@ -58,6 +58,14 @@ public:
     const auto goal = path.back();
     const double vmax = std::clamp(speed_limit,0.,cfg.max_speed);
     const double dv = cfg.acceleration*cfg.dt, ds = cfg.steering_rate*cfg.dt;
+    // Blend the shifted sequence with a geometric steering proposal. Small
+    // steering-rate bounds can otherwise suppress the mean of iid perturbations.
+    const double dx=goal.x-start.x, dy=goal.y-start.y;
+    const double side=dy*std::cos(start.yaw)-dx*std::sin(start.yaw);
+    const double range=std::max(0.55,std::hypot(dx,dy));
+    const double curvature=1.4*side/(range*range)+0.3*angle(goal.yaw-start.yaw)/range;
+    const double guide=std::clamp(std::atan(cfg.wheelbase*curvature),
+                                  -cfg.max_steering,cfg.max_steering);
     double best = std::numeric_limits<double>::infinity();
     for (int i=0; i<cfg.samples; ++i) {
       auto p=start;
@@ -66,7 +74,7 @@ public:
       for (int j=0; j<cfg.horizon; ++j) {
         const auto base=nominal[j];
         const double v=base.speed + cfg.speed_noise*gaussian(rng);
-        const double d=base.steering + cfg.steering_noise*gaussian(rng);
+        const double d=0.35*base.steering + 0.65*guide + cfg.steering_noise*gaussian(rng);
         Control u{
           std::clamp(std::clamp(v,last.speed-dv,last.speed+dv),0.,vmax),
           std::clamp(std::clamp(d,last.steering-ds,last.steering+ds),

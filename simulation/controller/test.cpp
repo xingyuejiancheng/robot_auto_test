@@ -29,6 +29,27 @@ int main() {
     m.solve(p,last,{{2,0,0}},0.4,[](double,double){return INFINITY;});
     assert(false);
   } catch (const std::runtime_error&) {}
+  // A near-straight trajectory can satisfy a loose endpoint tolerance.
+  // Require measurable lateral motion and heading in both turning directions.
+  for (double sign : {-1., 1.}) {
+    MPPI turn(c);
+    Pose state{};
+    Control previous{};
+    std::vector<Pose> path;
+    for (int j=0; j<=30; ++j) {
+      const double t=j/30.;
+      path.push_back({1.5*t, sign*0.12*t*t, sign*0.16*t});
+    }
+    for (int i=0;i<65 && distance(state,path.back())>0.10;++i) {
+      auto u=turn.solve(state,previous,path,0.45,free);
+      state.x+=u.speed*c.dt*std::cos(state.yaw);
+      state.y+=u.speed*c.dt*std::sin(state.yaw);
+      state.yaw+=turn.rate(u)*c.dt;
+      previous=u;
+    }
+    std::cout << "bend: " << state.x << ", " << state.y << ", " << state.yaw << "\n";
+    assert(distance(state,path.back())<=0.1 && sign*state.y>0.06 && sign*state.yaw>0.08);
+  }
   c.temperature=0;
   try { MPPI invalid(c); assert(false); } catch (const std::invalid_argument&) {}
 }

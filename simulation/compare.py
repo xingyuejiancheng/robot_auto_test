@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from check_exit import check_exit
 
 
 def read_result(directory):
@@ -11,6 +12,7 @@ def read_result(directory):
     mission = json.loads((directory / "mission.json").read_text())
     row = {"profile": directory.name.split(".")[0], "scenario": mission["id"],
            "run": directory.name, "status": "INCOMPLETE", "plugin": target["expectedPlugin"]}
+    row["shutdown"] = "unverified"
     reports = list(directory.glob("*/nav2-0.json"))
     if len(reports) != 1:
         return row
@@ -22,9 +24,15 @@ def read_result(directory):
                                stdout=subprocess.DEVNULL)
         log = (directory / "gazebo.log").read_text()
         shutdown = directory / "shutdown.log"
+        try:
+            check_exit(log)
+            if shutdown.exists() and not any(s in shutdown.read_text() for s in ("Traceback", "Lifecycle shutdown failed")):
+                row["shutdown"] = "SIGINT fallback" if shutdown.stat().st_size else "clean"
+        except ValueError:
+            pass
         if check.returncode:
             row["status"] = "INVALID"
-        elif not shutdown.exists() or shutdown.stat().st_size or "process has died" in log:
+        elif row["shutdown"] == "unverified":
             row["status"] = "CLEANUP_ERROR"
         elif "Goal succeeded" not in log or "Created controller : FollowPath of type " + row["plugin"] not in log:
             row["status"] = "INCOMPLETE"
