@@ -43,7 +43,7 @@ class AirportReport(unittest.TestCase):
         functions = script[script.index("const fmt="):script.index("function prepareTelemetry")]
         subprocess.run(["node"], text=True, check=True, input=functions + """
 const assert=require('node:assert/strict'), labels={LOAD:'载荷'}
-const f={camera:[],warnings:[],hold:false,load:2,truth:1,v:0}
+const f={camera:[],warnings:[],pending:[],hold:false,load:2,truth:1,v:0}
 const stop={...f,hold:true,warnings:['LOAD'],trip:'LOAD',load:5,sweep:[.4]}
 const events=eventsFor([f,stop,stop,f])
 assert.deepEqual(events.filter(e=>e.title==='载荷锁停').map(e=>e.i),[1])
@@ -51,6 +51,8 @@ assert.equal(events.find(e=>e.title==='最小间距').i,1)
 assert.equal(events.find(e=>e.title==='解除让行').i,3)
 assert.equal(eventsFor([f]).some(e=>e.title==='最小间距'),false)
 assert.deepEqual(eventsFor([]),[])
+const clearing=eventsFor([{...stop,pending:[1,2]},{...stop,pending:[2]}])
+assert.equal(clearing.find(e=>e.title==='待放行 1 人').i,1)
 assert.equal(fmt(errorCm(f)),'—')
 """)
 

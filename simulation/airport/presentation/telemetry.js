@@ -36,6 +36,9 @@ function eventsFor(frames){
   for(const key of f.warnings)if(!before?.warnings.includes(key))add(i,labels[key]+'预警')
   for(const key of before?.warnings||[])if(!f.warnings.includes(key))add(i,labels[key]+'预警解除')
   if(f.hold!==!!before?.hold)add(i,f.hold?'开始让行':'解除让行')
+  if(f.hold&&before?.hold&&f.pending.length!==before.pending.length){
+   add(i,'待放行 '+f.pending.length+' 人')
+  }
   if(f.hold&&f.v<.01&&(!before?.hold||before.v>=.01))add(i,'让行停稳')
   if(confirmed(f)>=2&&(!before||confirmed(before)<2))add(i,'相机确认 ≥ 2')
  })
@@ -106,14 +109,15 @@ function renderTelemetry(f){
  plot(f)
 }
 function plot(f){
- const canvas=$('graph'),w=canvas.clientWidth,h=canvas.clientHeight
+ const canvas=$('graph')
+ canvas.style.display=f?'block':'none'
+ const w=canvas.clientWidth,h=canvas.clientHeight
  const ratio=window.devicePixelRatio||1
  canvas.width=w*ratio
  canvas.height=h*ratio
  g.scale(ratio,ratio)
  $('legend').replaceChildren()
- if(!f){canvas.hidden=true;return}
- canvas.hidden=false
+ if(!f)return
  const metric=$('metric').value
  const lines=channels[metric].map(([name,get],i)=>({name,values:r.frames.map(get),color:palette[i]}))
  const limits=r.limits?.[metric==='angle'?'ANGLE':metric==='load'?'LOAD':'']
