@@ -54,7 +54,7 @@ function draw(){
  move('truck',x(f.cup),0);
  $('wheel').setAttribute('cy',440-190*f.z);
  move('pads',240+190*dx,440-190*f.q[3]);
- .style.display=Math.abs(dx)>0.8?'none':'';
+ $('pads').style.display=Math.abs(dx)>0.8?'none':'';
  $('pads').style.opacity=Math.min(f.q[4],f.q[5])>.43?1:.2;
  $('jaws').innerHTML=[-1,1].map((s,i)=>[-1,1].map(d=>{
  const a=750+155*(dx+d*.35),b=357.5+s*120*(.98-f.q[4+i]);
