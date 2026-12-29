@@ -1,0 +1,9 @@
+detour shifts 0
+step 0 min sweep vs closure -7.890000000000003
+step 30 min sweep vs closure 3.3025848929439414
+shiftDetour shifts 2
+step 0 min sweep vs closure -6.706851291943323
+step 15 min sweep vs closure 12.723595671249626
+reverseDetour shifts 3
+step 0 min sweep vs closure -7.36000000000369
+step 40 min sweep vs closure 9.924867895457442

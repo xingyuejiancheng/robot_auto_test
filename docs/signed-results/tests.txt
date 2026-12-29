@@ -1,0 +1,31 @@
+test_crossing_between_clear_endpoints (test_airport.Airport.test_crossing_between_clear_endpoints) ... ok
+test_facade_returns_and_braking (test_airport.Airport.test_facade_returns_and_braking) ... ok
+test_feasible_and_blocked (test_airport.Airport.test_feasible_and_blocked) ... ok
+test_hysteresis_and_stop_latch (test_airport.Airport.test_hysteresis_and_stop_latch) ... ok
+test_locked_cup (test_airport.Airport.test_locked_cup) ... ok
+test_range_clustering_and_occlusion (test_airport.Airport.test_range_clustering_and_occlusion) ... ok
+test_wing_and_tail (test_airport.Airport.test_wing_and_tail) ... ok
+test_braking_projects_behind_tail (test_airport_pushback.Pushback.test_braking_projects_behind_tail) ... ok
+test_interlock_and_signed_evidence (test_airport_pushback.Pushback.test_interlock_and_signed_evidence) ... ok
+test_pushback_feedback_recovers_initial_error (test_airport_pushback.Pushback.test_pushback_feedback_recovers_initial_error) ... ok
+test_reference_geometry_and_direction (test_airport_pushback.Pushback.test_reference_geometry_and_direction) ... ok
+test_scanner_filters_nacelles_but_keeps_neighbours (test_airport_pushback.Pushback.test_scanner_filters_nacelles_but_keeps_neighbours) ... ok
+test_tail_clear_is_not_wing_clear (test_airport_pushback.Pushback.test_tail_clear_is_not_wing_clear) ... ok
+test_archived_verdict_and_camera_sync (test_airport_report.AirportReport.test_archived_verdict_and_camera_sync) ... ok
+test_event_edges_and_missing_old_fields (test_airport_report.AirportReport.test_event_edges_and_missing_old_fields) ... ok
+test_protected_motion_and_sweep_evidence (test_airport_report.AirportReport.test_protected_motion_and_sweep_evidence) ... ok
+test_release_requires_both_workers (test_airport_report.AirportReport.test_release_requires_both_workers) ... ok
+test_timeout_kills_unresponsive_process (test_airport_report.AirportReport.test_timeout_kills_unresponsive_process) ... ok
+test_closure (test_airport_routes.Routes.test_closure) ... ok
+test_no_route (test_airport_routes.Routes.test_no_route) ... ok
+test_pedestrian_track_loss (test_airport_routes.Routes.test_pedestrian_track_loss) ... ok
+test_resume (test_airport_routes.Routes.test_resume) ... ok
+test_wrong_endpoint (test_airport_routes.Routes.test_wrong_endpoint) ... ok
+test_mppi_feedback (test_airport_routes.SignedRoutes.test_mppi_feedback) ... ok
+test_signed_routes (test_airport_routes.SignedRoutes.test_signed_routes) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 22.667s
+
+OK
+MPPI ideal signed distance feedback (99.94516380841674, 15.026209942463561, 0.0005135372846188377, 98.30516402466758, 15.025367741353804, 0.0005135372846188377, 98.30516402466758, 15.025367741353804, 0.0005198450119157452) requested (100.0, 15.0, 0.0)
