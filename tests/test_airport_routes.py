@@ -57,3 +57,51 @@ class Routes(unittest.TestCase):
         for _, reason, state, speed in run["trace"][30:33]:
             self.assertEqual((reason, state[0], speed), ("PEDESTRIAN", 15., 0.))
         self.assertGreater(run["trace"][33][3], 0)
+
+
+class SignedRoutes(unittest.TestCase):
+    def test_signed_routes(self):
+        cases = json.loads(Path("simulation/airport/signed_routes.json").read_text())
+        for name, request in cases.items():
+            with self.subTest(name=name):
+                expected = request.pop("expected", "ARRIVED")
+                run = simulate(**request)
+                self.assertEqual(run["result"], expected)
+                self.assertEqual(run["speed"], 0)
+                goal = Stand(*request["target"])
+                self.assertEqual(goal.matches(run["final"]), expected == "ARRIVED")
+                if name in ("offset", "opposite"):
+                    self.assertTrue(any(r[1] == "SHIFT" and r[3] == 0 for r in run["trace"]))
+                if name.startswith("reverse"):
+                    self.assertLess(run["trace"][0][3], 0)
+                if "events" in request:
+                    old, new = run["plans"]
+                    self.assertEqual(old["goal"], new["goal"])
+                    self.assertEqual(old["states"][new["step"]], new["states"][0])
+                    if expected == "BLOCKED":
+                        self.assertEqual(len(new["states"]), 1)
+                        continue
+                    for plan, clear in ((old, False), (new, True)):
+                        states = plan["states"]
+                        gap = min(sweep(a, b, new["objects"])[0]
+                                  for a, b in zip(states, states[1:]))
+                        if clear:
+                            self.assertGreaterEqual(gap, 1.5)
+                        else:
+                            self.assertLess(gap, 0)
+
+    def test_mppi_feedback(self):
+        from simulation.airport.algorithms.pushback import (
+            AUTO_CASE, AUTO_TARGET, Controller, initial, mission_route, move, STEP_M,
+        )
+        legs, goal = mission_route(AUTO_CASE)
+        self.assertEqual(goal[:3], AUTO_TARGET)
+        self.assertEqual({d for d, _ in legs}, {-1, 1})
+        state, controller, steer = initial(AUTO_CASE), Controller(), 0.
+        for direction, path in legs:
+            for i in range(len(path)-1):
+                steer, _ = controller.solve(state, path, i, direction, steer)
+                self.assertIsNotNone(steer)
+                state = move(state, direction*STEP_M, steer)
+        print("MPPI ideal signed distance feedback", state, "requested", AUTO_TARGET)
+        self.assertTrue(Stand(*AUTO_TARGET).matches(state))

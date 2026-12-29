@@ -107,10 +107,29 @@ events 在指定离散 step 插入持续障碍 add 或设置人员占用布尔�
 状态依次为后轴、抱轮机构、前轮的 x、y、航向。到达须后轴及前轮误差均小于
 0.4 米，车机航向误差均小于 1.5°，输出零速。
 
-只搜索沿目标航向单调前进的五次曲线及中点偏移，初始航向差不超过 65°。
-搜索耗尽锁停，不能证明无解。未实现倒车、多段复杂绕行或地图边界推断。
+先试前向五次曲线，再搜索带符号的直线和弯道。弯道用铰接角渐变反解转向，
+用两条直线的投影求长度，负长度表示倒车。初始航向差不再限制整个搜索。
+长距离倒车遇阻还会尝试侧向中继点。各版 distances 与 states 相邻状态对一一对应。
+换向时 trace 先记录零速 SHIFT，随后同一步执行新方向。搜索角度、侧移和绕行长度
+有限，耗尽返回 BLOCKED，不能证明无解。地图边界需要显式建模。
 仅使用理想运动学和瞬时停车，人员为外部占用信号，载荷设为零。
 未模拟感知延迟、跟踪误差、制动动力学或定位故障。原 Gazebo 任务保持独立。
 
 pedestrian 另用原 Crossing 逻辑输入外部 tracks（编号、x、y），仅适用沿 +X
 直行且人员从南向北穿越目标中心线的测绘场景。丢帧保持停车，确认离开才恢复。
+
+### 双向用例与闭环接口
+
+```sh
+bash simulation/run.sh airport route simulation/airport/signed_routes.json
+python3 -m unittest discover -s tests -p 'test_airport*.py' -v
+# 仅在已准备好资产和 Jazzy / Gazebo 的环境使用
+bash simulation/run.sh airport auto_offset
+```
+
+auto_offset 单独运行，不改变原 all 批次。由 (100,0,0) 到 (100,15,0)，
+使用自动规划生成 MPPI 分段输入，独立目标由 AUTO_TARGET 给出。
+Gazebo 仅接入这一个静态任务。动态道路更新目前只在 route 中执行。
+test_mppi_feedback 在理想固定步长运动学上用 MPPI 反馈转向，
+不包含 Gazebo 轮胎打滑、RTK 或换向停稳过程。路线测试和控制器测试的
+速度、步长模型不同，不能将两者作为物理仿真结果。

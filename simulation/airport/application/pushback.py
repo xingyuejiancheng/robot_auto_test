@@ -6,7 +6,7 @@ import json
 from ..adapters.rtk import SimulatedRTK
 from ..adapters.world import STEP, world
 from ..algorithms.pushback import (
-    CASES, Controller, STEP_M, brake_risk, initial, main_gear, obstacles, reference,
+    CASES, Controller, STEP_M, brake_risk, initial, main_gear, obstacles, mission_route, AUTO_CASE,
 )
 from ..algorithms.planning import sweep
 from ..algorithms.rtk import Receiver, train_state
@@ -62,9 +62,8 @@ def mission(stack, case, root, data, handling):
     from ..adapters.physics import Rig
 
     start = initial(case)
-    legs = reference(case)
+    legs, goal = mission_route(case)
     objects = obstacles(case)
-    goal = legs[-1][1][-1][0]
     expected = "FOLD" if case == "p08" else "ARRIVED"
     person = (91., -20.) if case == "p07" else (10., 70.)
     out = root / case
@@ -84,7 +83,8 @@ def mission(stack, case, root, data, handling):
     status = "TIMEOUT"
     hold = stopped = False
     worst = None
-    for k in range(950):
+    budget = 1800 if case == AUTO_CASE else 950
+    for k in range(budget):
         now = rig.tick*STEP
         truth = rig.state
         fixes = []
@@ -157,7 +157,7 @@ def mission(stack, case, root, data, handling):
                 break
             segment += 1
             index = settled = 0
-        if k == 949:
+        if k == budget-1:
             break
         if case == "p07":
             person = (91., min(28., -20.+.25*(k+1)))
@@ -171,6 +171,10 @@ def mission(stack, case, root, data, handling):
             break
 
     final = rig.state
+    if case == AUTO_CASE and status == "ARRIVED":
+        from ..algorithms.routing import Stand
+        if not Stand(*goal[:3]).matches(final):
+            status = "MISSED"
     nose = hypot(final[6]-goal[6], final[7]-goal[7])
     heading = abs(degrees(final[8]-goal[8]))
     rear = hypot(final[0]-goal[0], final[1]-goal[1])
@@ -185,7 +189,7 @@ def mission(stack, case, root, data, handling):
     if case == "p08":
         passed = passed and any(f["warnings"] and not f["trip"] for f in frames)
     end = dict(endPose=final, endTime=round(.2*(k+1), 2)) if "sweep" in frames[-1] else {}
-    return dict(case=case, title=CASES[case], stand=case.upper(), goal=goal[:2],
+    return dict(case=case, title=CASES.get(case, "自动规划横向移位"), stand=case.upper(), goal=goal[:2],
                 goalPose=goal, objects=objects, route=None, rejected=[], expected=expected,
                 controller="Pushback MPPI", pushback=True, captureState=capture,
                 reference=[s[:2] for _,path in legs for s,_ in path[::5]],

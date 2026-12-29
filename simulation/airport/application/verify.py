@@ -45,10 +45,10 @@ def verify_telemetry(run):
 
 def verify_pushback(run):
     """Recompute direction, interlocks and endpoint errors from recorded poses."""
-    from ..algorithms.pushback import reference
+    from ..algorithms.pushback import mission_route, AUTO_CASE
 
     frames = run["frames"]
-    legs = reference(run["case"])
+    legs, goal = mission_route(run["case"])
     segment = 0
     locked = None
     for i, f in enumerate(frames):
@@ -83,7 +83,9 @@ def verify_pushback(run):
     require(not locked and run["result"] == "ARRIVED" and segment == len(legs)-1,
             "incomplete pushback")
     end = frames[-1]["pose"]
-    goal = legs[-1][1][-1][0]
+    if run["case"] == AUTO_CASE:
+        from ..algorithms.routing import Stand
+        require(Stand(*goal[:3]).matches(end), "automatic route pose mismatch")
     require(math.dist(end[:2], goal[:2]) < .4 and math.dist(end[6:8], goal[6:8]) < .4
             and abs(math.degrees(end[8]-goal[8])) < 1.5, "pushback endpoint mismatch")
     if run["case"] == "p07":

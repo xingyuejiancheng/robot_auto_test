@@ -15,7 +15,7 @@ STEP_M = 0.2
 
 
 def initial(case):
-    return train_state((150., {"p02": 38., "p03": -38.}.get(case, 0.), 0.),
+    return train_state((100. if case == AUTO_CASE else 150., {"p02": 38., "p03": -38.}.get(case, 0.), 0.),
                        3. if case == "p05" else 0., OFFSET)
 
 
@@ -122,3 +122,32 @@ def brake_risk(state, direction, speed, steer, objects, stop_angle):
             return "CLEARANCE"
         state = nxt
     return None
+
+
+# Opt-in physical trial. Keep the original ten regression fixtures unchanged.
+AUTO_CASE = "auto_offset"
+AUTO_TARGET = (100., 15., 0.)
+
+
+def mission_route(case):
+    """Build the signed MPPI legs and the independent acceptance pose."""
+    if case != AUTO_CASE:
+        legs = reference(case)
+        return legs, legs[-1][1][-1][0]
+    from .routing import Stand, signed_search
+    state = initial(case)
+    target = Stand(*AUTO_TARGET)
+    steps = signed_search(state, target, obstacles(case))
+    if not steps:
+        raise ValueError("No feasible path before Gazebo startup")
+    legs = []
+    for distance, steer, nxt in steps:
+        direction = 1 if distance > 0 else -1
+        if not legs or direction != legs[-1][0]:
+            if legs:
+                legs[-1][1].append((state, 0.))
+            legs.append((direction, []))
+        legs[-1][1].append((state, steer))
+        state = nxt
+    legs[-1][1].append((state, 0.))
+    return legs, train_state(AUTO_TARGET, 0., OFFSET)

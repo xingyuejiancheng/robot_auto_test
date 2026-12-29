@@ -7,6 +7,7 @@ from pathlib import Path
 from ..algorithms.planning import apron, move, sweep, clearance
 from ..algorithms.routing import Stand, search
 from ..algorithms.rtk import train_state
+from ..algorithms.pushback import brake_risk
 from ..algorithms.safety import Guard
 from ..algorithms.tracking import Crossing, Track
 from ..algorithms.vehicle import OFFSET
@@ -65,20 +66,33 @@ def simulate(start, target, obstacles=(), events=()):
         if path is None:
             path = search(state, goal, objects)
             plans.append(dict(step=step, goal=asdict(goal), objects=list(objects),
-                              states=[state]+[p[2] for p in path or []]))
+                              distances=[p[0] for p in path or []], states=[state]+[p[2] for p in path or []]))
             index = 0
-            if not path:
+            if path is None:
                 return finish("BLOCKED")
         if index == len(path):
             return finish("ARRIVED" if goal.matches(state) else "MISSED")
         ds, delta, _ = path[index]
-        # Guard uses a longitudinal distance budget. Integrate each complete
-        # spatial interval at its permitted speed with ideal instantaneous stops.
-        remaining = sum(p[0] for p in path[index:])
-        speed = guard.limit(2., delta, speed, state, objects, state[0]+remaining, hold)
+        direction = 1 if ds > 0 else -1
+        if index and path[index-1][0]*ds < 0:
+            speed = 0.
+            trace.append([step, "SHIFT", state, speed])
+        remaining = 0.
+        for length, _, _ in path[index:]:
+            if length*direction < 0:
+                break
+            remaining += abs(length)
+        risk = brake_risk(state, direction, speed, delta, objects, 32)
+        if risk:
+            guard.trip = risk
+            return finish(risk)
+        if direction > 0:
+            speed = guard.limit(2., delta, abs(speed), state, objects, state[0]+remaining, hold)
+        else:
+            speed = -min(1. if guard.warnings else 1.45, remaining)
         nxt = move(state, ds, delta)
         gap = sweep(state, nxt, objects)[0]
-        if speed <= 0 or gap < .5:
+        if speed == 0 or gap < .5:
             return finish(guard.trip or "BLOCKED")
         state = nxt
         trace.append([step, "MOVE", state, speed, gap])

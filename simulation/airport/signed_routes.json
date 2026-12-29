@@ -1,0 +1,9 @@
+{
+ "reverse":{"start":[150,0,0],"target":[110,0,0]},
+ "north":{"start":[0,0,0],"target":[80,100,1.5707963267948966]},
+ "opposite":{"start":[0,0,3.141592653589793],"target":[90,40,0]},
+ "offset":{"start":[0,0,0],"target":[0,15,0]},
+ "shiftDetour":{"start":[0,0,0],"target":[0,15,0],"events":[{"step":15,"add":["road",30,-3.5,2,2]}]},
+ "reverseDetour":{"start":[200,0,0],"target":[0,0,0],"events":[{"step":40,"add":["road",85,0,4,4]}]},
+ "reverseClosed":{"start":[150,0,0],"target":[110,0,0],"events":[{"step":30,"add":["closed",90,0,4,8]}],"expected":"BLOCKED"}
+}
