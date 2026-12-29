@@ -37,6 +37,11 @@ if [[ $vehicle != airport ]]; then
   esac
 fi
 
+if [[ $vehicle == airport && ${1:-} == route ]]; then
+  shift
+  exec python3 -m simulation.airport.application.route "$@"
+fi
+
 source /opt/ros/jazzy/setup.bash
 source simulation/process_group.sh
 export AMENT_PREFIX_PATH="/opt/regression:$AMENT_PREFIX_PATH"
