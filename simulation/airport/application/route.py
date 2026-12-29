@@ -8,6 +8,7 @@ from ..algorithms.planning import apron, move, sweep, clearance
 from ..algorithms.routing import Stand, search
 from ..algorithms.rtk import train_state
 from ..algorithms.safety import Guard
+from ..algorithms.tracking import Crossing, Track
 from ..algorithms.vehicle import OFFSET
 
 
@@ -21,6 +22,7 @@ def simulate(start, target, obstacles=(), events=()):
     for event in events:
         changes.setdefault(event["step"], []).append(event)
     guard = Guard()
+    crossing = Crossing()
     plans, trace = [], []
     speed = 0.
     step = 0
@@ -35,6 +37,9 @@ def simulate(start, target, obstacles=(), events=()):
     while True:
         changed = False
         for event in changes.pop(step, []):
+            if "tracks" in event:
+                # Surveyed +X approach only. A missing track cannot release a stop.
+                crossing.update([Track(*t) for t in event["tracks"]], state[0], goal.y)
             if "person" in event:
                 hold = event["person"]
             if "add" in event:
@@ -50,9 +55,9 @@ def simulate(start, target, obstacles=(), events=()):
             speed = 0.
             trace.append([step, "ROAD_UPDATE", state, speed])
             path = None
-        if hold:
+        if hold or crossing.hold:
             speed = 0.
-            trace.append([step, "HOLD", state, speed])
+            trace.append([step, "PEDESTRIAN" if crossing.hold else "HOLD", state, speed])
             if not changes:
                 return finish("HOLD")
             step += 1

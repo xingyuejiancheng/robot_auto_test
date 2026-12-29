@@ -49,3 +49,11 @@ class Routes(unittest.TestCase):
                    return_value=[(1., 0., (1., 0., 0.))]):
             for target in ((2., 0., 0.), (1., 0., .05)):
                 self.assertEqual(simulate((0., 0., 0.), target)["result"], "MISSED")
+
+    def test_pedestrian_track_loss(self):
+        run = simulate(**CASES["pedestrian"])
+        self.assertEqual(run["result"], "ARRIVED")
+        self.assertEqual(len(run["plans"]), 1)
+        for _, reason, state, speed in run["trace"][30:33]:
+            self.assertEqual((reason, state[0], speed), ("PEDESTRIAN", 15., 0.))
+        self.assertGreater(run["trace"][33][3], 0)

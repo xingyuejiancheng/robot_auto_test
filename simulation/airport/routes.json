@@ -4,5 +4,8 @@
  "custom":{"start":[4,3,-0.08],"target":[190,40,0.16]},
  "detour":{"start":[0,0,0],"target":[200,0,0],"events":[{"step":30,"add":["road",97,0,5,4]}]},
  "blocked":{"start":[0,0,0],"target":[200,0,0],"events":[{"step":30,"add":["wall",97,0,5,300]}],"expected":"BLOCKED"},
+ "pedestrian":{"start":[0,0,0],"target":[100,0,0],"events":[
+    {"step":30,"tracks":[[1,35,-12]]},{"step":31,"tracks":[[1,35,0]]},
+    {"step":32,"tracks":[]},{"step":33,"tracks":[[1,35,23]]}]},
  "crossing":{"start":[0,0,0],"target":[100,0,0],"events":[{"step":30,"person":true},{"step":34,"person":false}]}
 }
