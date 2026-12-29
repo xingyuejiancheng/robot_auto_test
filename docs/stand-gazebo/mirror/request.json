@@ -1,0 +1,12 @@
+{
+  "goal": {
+    "x": -78.0,
+    "y": 20.0,
+    "yaw": -0.5235987755982988
+  },
+  "gap": 4.0,
+  "crossing": false,
+  "closure": null,
+  "obstacles": [],
+  "fault": null
+}

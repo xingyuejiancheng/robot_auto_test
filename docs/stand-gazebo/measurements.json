@@ -1,0 +1,174 @@
+[
+  {
+    "case": "detour",
+    "expect": "COMPLETE",
+    "observed": "COMPLETE",
+    "sim_s": 203.3,
+    "samples": 1015,
+    "request": [
+      -95.0,
+      -35.0,
+      45.0
+    ],
+    "maxHorizontal_kN": 57.10910068004533,
+    "maxAbsAngle_deg": 15.04792206698289,
+    "endSpeed_m_s": 0.0,
+    "endEncoder_m_s": 0.0,
+    "arrival_s": 168.3,
+    "rear_m": 0.013555225633869643,
+    "nose_m": 0.02034243084251038,
+    "tug_deg": 0.3622837923204163,
+    "jet_deg": 0.1452384154873495,
+    "departure_m": 7.971219034594481,
+    "minLift_m": 0.17871630477513073,
+    "gap_m": 3.681205263494671,
+    "gap_part": "wings",
+    "gap_object": "road",
+    "gap_s": 110.5
+  },
+  {
+    "case": "mirror",
+    "expect": "COMPLETE",
+    "observed": "COMPLETE",
+    "sim_s": 126.3,
+    "samples": 630,
+    "request": [
+      -78.0,
+      20.0,
+      -29.999999999999996
+    ],
+    "maxHorizontal_kN": 44.29150289107673,
+    "maxAbsAngle_deg": 15.039968732886592,
+    "endSpeed_m_s": 0.0,
+    "endEncoder_m_s": 0.0,
+    "arrival_s": 91.7,
+    "rear_m": 0.029561875589430874,
+    "nose_m": 0.02847270482166213,
+    "tug_deg": 0.04071789738893158,
+    "jet_deg": 0.010153597294639135,
+    "departure_m": 7.9656761375576774,
+    "minLift_m": 0.179862438878195
+  },
+  {
+    "case": "blocked",
+    "expect": "BLOCKED",
+    "observed": "BLOCKED",
+    "sim_s": 35.300000000000004,
+    "samples": 175,
+    "request": [
+      -95.0,
+      -35.0,
+      45.0
+    ],
+    "maxHorizontal_kN": 44.79936585224539,
+    "maxAbsAngle_deg": 1.6534519122627303,
+    "endSpeed_m_s": 1.4203574477195164e-07,
+    "endEncoder_m_s": 4.1886494273057906e-11,
+    "trip_s": 35.300000000000004,
+    "lastPhase": "PUSH"
+  },
+  {
+    "case": "camera",
+    "expect": "SENSOR",
+    "observed": "SENSOR",
+    "sim_s": 30.3,
+    "samples": 150,
+    "request": [
+      -95.0,
+      -35.0,
+      45.0
+    ],
+    "maxHorizontal_kN": 44.62818757011476,
+    "maxAbsAngle_deg": 0.06054541659081391,
+    "endSpeed_m_s": -8.159439545666895e-09,
+    "endEncoder_m_s": 3.2027713814386516e-11,
+    "trip_s": 29.1,
+    "lastPhase": "PUSH"
+  },
+  {
+    "case": "position",
+    "expect": "RTK",
+    "observed": "RTK",
+    "sim_s": 30.3,
+    "samples": 150,
+    "request": [
+      -95.0,
+      -35.0,
+      45.0
+    ],
+    "maxHorizontal_kN": 44.62818757011476,
+    "maxAbsAngle_deg": 0.06054541659081391,
+    "endSpeed_m_s": -8.159439545666895e-09,
+    "endEncoder_m_s": 3.2027713814386516e-11,
+    "trip_s": 29.1,
+    "lastPhase": "PUSH"
+  },
+  {
+    "case": "no_tag",
+    "expect": "VISION",
+    "observed": "VISION",
+    "sim_s": 0.5,
+    "samples": 1,
+    "request": [
+      -95.0,
+      -35.0,
+      45.0
+    ],
+    "maxHorizontal_kN": 0.010998612578462408,
+    "maxAbsAngle_deg": 1.8891119962731647e-18,
+    "endSpeed_m_s": 0.0,
+    "endEncoder_m_s": 1.8232233675282233e-14,
+    "trip_s": 0.5,
+    "lastPhase": "APPROACH"
+  },
+  {
+    "case": "north90",
+    "expect": "COMPLETE",
+    "observed": "COMPLETE",
+    "sim_s": 245.70000000000002,
+    "samples": 1227,
+    "request": [
+      80.0,
+      100.0,
+      90.0
+    ],
+    "maxHorizontal_kN": 37.77394165883092,
+    "maxAbsAngle_deg": 15.927640337296321,
+    "endSpeed_m_s": 0.0,
+    "endEncoder_m_s": 0.0,
+    "arrival_s": 210.9,
+    "rear_m": 0.24347678648079993,
+    "nose_m": 0.24820806660992809,
+    "tug_deg": 0.12644518812748745,
+    "jet_deg": 0.04535341872672195,
+    "departure_m": 7.972620630222452,
+    "minLift_m": 0.1800908580658963
+  },
+  {
+    "case": "a12",
+    "expect": "COMPLETE",
+    "observed": "COMPLETE",
+    "sim_s": 277.7,
+    "samples": 1387,
+    "request": [
+      160.0,
+      32.0,
+      0.0
+    ],
+    "maxHorizontal_kN": 37.77394165883092,
+    "maxAbsAngle_deg": 22.63746276582776,
+    "endSpeed_m_s": 0.0,
+    "endEncoder_m_s": 0.0,
+    "arrival_s": 242.9,
+    "rear_m": 0.23409384202411318,
+    "nose_m": 0.23848576575508854,
+    "tug_deg": 0.00870734288008216,
+    "jet_deg": 0.015339470851827425,
+    "departure_m": 7.972913293517102,
+    "minLift_m": 0.17985667247891243,
+    "gap_m": 1.7755589951197093,
+    "gap_part": "wings",
+    "gap_object": "fixed3",
+    "gap_s": 137.9
+  }
+]

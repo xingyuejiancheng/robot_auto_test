@@ -1,0 +1,15 @@
+test_evidence_rejects_substituted_pose_and_bad_command (test_rtk.Fixes.test_evidence_rejects_substituted_pose_and_bad_command) ... ok
+test_jump_and_heading_wrap (test_rtk.Fixes.test_jump_and_heading_wrap) ... ok
+test_known_survey_lever_arm_and_midnight (test_rtk.Fixes.test_known_survey_lever_arm_and_midnight) ... ok
+test_reject_on_start (test_rtk.Fixes.test_reject_on_start) ... ok
+test_stream (test_rtk.Fixes.test_stream) ... ok
+test_time_and_checksum (test_rtk.Fixes.test_time_and_checksum) ... ok
+test_behavior_tree (test_rtk.Operations.test_behavior_tree) ... ok
+test_bench_has_independent_load (test_rtk.Operations.test_bench_has_independent_load) ... ok
+test_missing_observation_cannot_release (test_rtk.Operations.test_missing_observation_cannot_release) ... ok
+test_two_workers_and_lost_track (test_rtk.Operations.test_two_workers_and_lost_track) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.010s
+
+OK

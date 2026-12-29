@@ -1,0 +1,57 @@
+test_drivetrain (test_ackermann.Ackermann.test_drivetrain) ... ok
+test_map_alignment (test_ackermann.Ackermann.test_map_alignment) ... ok
+test_crossing_between_clear_endpoints (test_airport.Airport.test_crossing_between_clear_endpoints) ... ok
+test_facade_returns_and_braking (test_airport.Airport.test_facade_returns_and_braking) ... ok
+test_feasible_and_blocked (test_airport.Airport.test_feasible_and_blocked) ... ok
+test_hysteresis_and_stop_latch (test_airport.Airport.test_hysteresis_and_stop_latch) ... ok
+test_locked_cup (test_airport.Airport.test_locked_cup) ... ok
+test_range_clustering_and_occlusion (test_airport.Airport.test_range_clustering_and_occlusion) ... ok
+test_wing_and_tail (test_airport.Airport.test_wing_and_tail) ... ok
+test_continuity_and_support_transfer (test_airport_cycle.Cycle.test_continuity_and_support_transfer) ... ok
+test_interlocks (test_airport_cycle.Cycle.test_interlocks) ... ok
+test_braking_projects_behind_tail (test_airport_pushback.Pushback.test_braking_projects_behind_tail) ... ok
+test_interlock_and_signed_evidence (test_airport_pushback.Pushback.test_interlock_and_signed_evidence) ... ok
+test_pushback_feedback_recovers_initial_error (test_airport_pushback.Pushback.test_pushback_feedback_recovers_initial_error) ... ok
+test_reference_geometry_and_direction (test_airport_pushback.Pushback.test_reference_geometry_and_direction) ... ok
+test_scanner_filters_nacelles_but_keeps_neighbours (test_airport_pushback.Pushback.test_scanner_filters_nacelles_but_keeps_neighbours) ... ok
+test_tail_clear_is_not_wing_clear (test_airport_pushback.Pushback.test_tail_clear_is_not_wing_clear) ... ok
+test_archived_verdict_and_camera_sync (test_airport_report.AirportReport.test_archived_verdict_and_camera_sync) ... ok
+test_event_edges_and_missing_old_fields (test_airport_report.AirportReport.test_event_edges_and_missing_old_fields) ... ok
+test_protected_motion_and_sweep_evidence (test_airport_report.AirportReport.test_protected_motion_and_sweep_evidence) ... ok
+test_release_requires_both_workers (test_airport_report.AirportReport.test_release_requires_both_workers) ... ok
+test_timeout_kills_unresponsive_process (test_airport_report.AirportReport.test_timeout_kills_unresponsive_process) ... ok
+test_closure (test_airport_routes.Routes.test_closure) ... ok
+test_no_route (test_airport_routes.Routes.test_no_route) ... ok
+test_pedestrian_track_loss (test_airport_routes.Routes.test_pedestrian_track_loss) ... ok
+test_resume (test_airport_routes.Routes.test_resume) ... ok
+test_wrong_endpoint (test_airport_routes.Routes.test_wrong_endpoint) ... ok
+test_mppi_feedback (test_airport_routes.SignedRoutes.test_mppi_feedback) ... ok
+test_signed_routes (test_airport_routes.SignedRoutes.test_signed_routes) ... ok
+test_alternate_stand_and_hold (test_airport_stand.StandTest.test_alternate_stand_and_hold) ... ok
+test_goal_is_not_read_from_output (test_airport_stand.StandTest.test_goal_is_not_read_from_output) ... ok
+test_heading_wrap_does_not_sweep_a_full_circle (test_airport_stand.StandTest.test_heading_wrap_does_not_sweep_a_full_circle) ... ok
+test_lost_person_does_not_release (test_airport_stand.StandTest.test_lost_person_does_not_release) ... ok
+test_no_permanent_coupler (test_airport_stand.StandTest.test_no_permanent_coupler) ... ok
+test_correlation (test_messages.Messages.test_correlation) ... ok
+test_legacy (test_messages.Messages.test_legacy) ... ok
+test_no_response (test_messages.Messages.test_no_response) ... ok
+test_evidence_rejects_substituted_pose_and_bad_command (test_rtk.Fixes.test_evidence_rejects_substituted_pose_and_bad_command) ... ok
+test_jump_and_heading_wrap (test_rtk.Fixes.test_jump_and_heading_wrap) ... ok
+test_known_survey_lever_arm_and_midnight (test_rtk.Fixes.test_known_survey_lever_arm_and_midnight) ... ok
+test_reject_on_start (test_rtk.Fixes.test_reject_on_start) ... ok
+test_stream (test_rtk.Fixes.test_stream) ... ok
+test_time_and_checksum (test_rtk.Fixes.test_time_and_checksum) ... ok
+test_behavior_tree (test_rtk.Operations.test_behavior_tree) ... ok
+test_bench_has_independent_load (test_rtk.Operations.test_bench_has_independent_load) ... ok
+test_missing_observation_cannot_release (test_rtk.Operations.test_missing_observation_cannot_release) ... ok
+test_two_workers_and_lost_track (test_rtk.Operations.test_two_workers_and_lost_track) ... ok
+test_all_children_must_exit (test_simulation.SimulationExit.test_all_children_must_exit) ... ok
+test_bad_profiles_fail_before_ros_startup (test_simulation.SimulationLauncher.test_bad_profiles_fail_before_ros_startup) ... ok
+test_new_and_legacy_entry_points (test_simulation.SimulationLauncher.test_new_and_legacy_entry_points) ... ok
+test_shell_syntax (test_simulation.SimulationLauncher.test_shell_syntax) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 77.919s
+
+OK
+MPPI ideal signed distance feedback (99.94516380841674, 15.026209942463561, 0.0005135372846188377, 98.30516402466758, 15.025367741353804, 0.0005135372846188377, 98.30516402466758, 15.025367741353804, 0.0005198450119157452) requested (100.0, 15.0, 0.0)

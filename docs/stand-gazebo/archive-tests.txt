@@ -1,0 +1,14 @@
+test_a12_load_and_recovery (test_airport_stand_archive.Archive.test_a12_load_and_recovery) ... ok
+test_current_controller_on_recorded_turns (test_airport_stand_archive.Archive.test_current_controller_on_recorded_turns) ... ok
+test_detour_raw_evidence (test_airport_stand_archive.Archive.test_detour_raw_evidence) ... ok
+test_raw_camera_and_laser (test_airport_stand_archive.Archive.test_raw_camera_and_laser) ... ok
+test_recorded_stops_and_stands (test_airport_stand_archive.Archive.test_recorded_stops_and_stands) ... ok
+test_recorded_visual_scores_advance_the_stop (test_airport_stand_archive.Archive.test_recorded_visual_scores_advance_the_stop) ... ok
+test_replay_and_independent_rejections (test_airport_stand_archive.Archive.test_replay_and_independent_rejections) ... ok
+test_right_angle_with_service_braking (test_airport_stand_archive.Archive.test_right_angle_with_service_braking) ... ok
+test_wrong_pose_cannot_pass (test_airport_stand_archive.Archive.test_wrong_pose_cannot_pass) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 6.575s
+
+OK

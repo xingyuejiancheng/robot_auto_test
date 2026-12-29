@@ -17,6 +17,13 @@
 
 ## 机场无杆牵引
 
+使用 [Gazebo 连续作业入口](docs/stand-gazebo/README.md)在同一物理世界完成视觉接近、抱轮举升、按机位位姿规划、转弯推出、人员让行、封路改道、释放与撤离。支持自定义后轴目标和地图障碍。连续作业通过 `airport stand` 启动，与下方分阶段回归分别运行。
+
+```sh
+bash simulation/run.sh airport stand --target -95 -35 45 --crossing --closure -58 10 3 3 --out results/stand-demo
+python3 -m simulation.airport.presentation.stand_report results/stand-demo results/stand-demo.html
+```
+
 [飞机推出与双向作业](docs/pushback.md)新增十个 Gazebo 场景，覆盖左右 90° 转弯、机尾让行、折叠保护和停稳换向。使用 `airport pushback` 运行新场景，`airport all` 运行全部 17 组。
 
 在关闭跑道上将飞机牵引至 A12 或 B07。Gazebo 台架验证抱轮举升，双天线 RTK 仿真报文提供牵引车定位。Nav2 NavigateToPose 调用机场规划插件和车组 MPPI，预测机身航向、机轮偏角、载荷及翼尖扫掠。激光与 RGB 联合跟踪两名地勤人员。七组回归覆盖到位、双人让行、封路、偏角、过载、相机丢帧和 RTK 浮点解。每批输出三维回放、原始报文和 JUnit。
