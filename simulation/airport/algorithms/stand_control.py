@@ -1,7 +1,7 @@
 """Sensor processing and MPPI path following for the continuous Gazebo mission."""
 
 from itertools import groupby
-from math import cos, hypot, pi, sin, sqrt, tan
+from math import cos, hypot, pi, radians, sin, sqrt, tan
 
 from .perception import Fusion
 from .pushback import STEP_M, Controller
@@ -125,4 +125,11 @@ class Pilot:
             ref = path[self.index][0][i]
             pose[i] = ref + wrap(state[i] - ref)
         steer, _ = self.controller.solve(pose, path, self.index, direction, steering)
-        return direction * min(1.4, sqrt(0.83 * remaining), remaining), steer
+        # Anticipate the angle warning instead of braking abruptly under
+        # side load. Allow 1 m of tracking delay and 0.22 m/s² deceleration.
+        cruise = 1.4
+        for i, (ref, _) in enumerate(path[self.index:self.index+26]):
+            if abs(ref[2]-ref[8]) >= radians(15):
+                cruise = min(cruise, sqrt(.8**2 + .44*max(0., i*STEP_M - 1.)))
+                break
+        return direction * min(cruise, sqrt(0.83 * remaining), remaining), steer
