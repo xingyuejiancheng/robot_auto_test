@@ -263,7 +263,7 @@ def simulate(rig, goal, closure, crossing, fault, out, obstacles=()):
                 round(angle, 2),
                 round(rig.peak / 1000, 2),
                 frame.get("hold"),
-                list(round(z, 3) for z in rig.slides),
+                [round(z, 3) for z in rig.slides],
                 guard.trip,
             )
         if settled == 3:

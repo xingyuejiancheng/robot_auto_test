@@ -1,6 +1,6 @@
 """Airport route library, articulated kinematics and conservative planar envelopes."""
 
-from math import atan, cos, hypot, sin, tan, ceil, degrees
+from math import atan, cos, hypot, sin, tan, ceil, degrees, pi, remainder
 from .vehicle import BASE, OFFSET, MAIN
 
 GOAL = 160.0
@@ -55,7 +55,13 @@ def clearance(state, obstacles):
 
 
 def sweep(a, b, objects, person=None):
-    # Bound corner travel per interval (no heading wrap on these forward routes).
+    # Consecutive Gazebo samples can straddle the +/-pi yaw boundary.
+    # Interpolate the small physical turn, including the independent jet yaw.
+    if any(abs(b[i] - a[i]) > pi for i in (2, 5, 8)):
+        b = list(b)
+        for i in (2, 5, 8):
+            b[i] = a[i] + remainder(b[i] - a[i], 2 * pi)
+    # Bound corner travel per interval.
     travel = max(
         hypot(b[i] - a[i], b[i + 1] - a[i + 1]) + r * abs(b[i + 2] - a[i + 2])
         for i, r in ((0, 4), (3, 6), (6, 35))

@@ -6,14 +6,22 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 from simulation.airport.adapters.stand_world import world
-from simulation.airport.algorithms.planning import INITIAL
+from simulation.airport.algorithms.planning import INITIAL, sweep
 from simulation.airport.algorithms.routing import Stand
+from simulation.airport.algorithms.rtk import train_state
 from simulation.airport.algorithms.stand_control import Pilot, TailWatch
 from simulation.airport.algorithms.tracking import Tracker
+from simulation.airport.algorithms.vehicle import OFFSET
 from simulation.airport.application.stand_verify import verify
 
 
 class StandTest(unittest.TestCase):
+    def test_heading_wrap_does_not_sweep_a_full_circle(self):
+        a = train_state((0, 0, pi - 0.001), 0, OFFSET)
+        b = train_state((0, 0, -pi + 0.001), 0, OFFSET)
+        self.assertGreater(sweep(a, b, [("cart", -20, 0, 1, 1)])[0], 10)
+        self.assertLess(sweep(a, b, [("cart", 20, 0, 1, 1)])[0], 0)
+
     def test_no_permanent_coupler(self):
         with TemporaryDirectory() as d:
             xml = ElementTree.parse(world(Path(d), 6, (-49, -18), None))
