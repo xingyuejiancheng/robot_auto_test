@@ -97,6 +97,13 @@ class Pilot:
     def __init__(self, state, goal, objects):
         self.steps = search(state, goal, objects)
         self.legs = legs_from_steps(state, self.steps or [])
+        # Select the cruise cap at rest. A short straight between two bends
+        # must not trigger a new acceleration / braking cycle under side load.
+        # Gear changes are the next points at which the train stops fully.
+        self.cruise = [
+            0.8 if any(abs(ref[2] - ref[8]) >= radians(15) for ref, _ in path) else 1.4
+            for _, path in self.legs
+        ]
         self.controller = Controller()
         self.leg = self.index = self.stable = 0
         self.done = False
@@ -125,11 +132,4 @@ class Pilot:
             ref = path[self.index][0][i]
             pose[i] = ref + wrap(state[i] - ref)
         steer, _ = self.controller.solve(pose, path, self.index, direction, steering)
-        # Anticipate the angle warning instead of braking abruptly under
-        # side load. Allow 1 m of tracking delay and 0.22 m/s² deceleration.
-        cruise = 1.4
-        for i, (ref, _) in enumerate(path[self.index:self.index+26]):
-            if abs(ref[2]-ref[8]) >= radians(15):
-                cruise = min(cruise, sqrt(.8**2 + .44*max(0., i*STEP_M - 1.)))
-                break
-        return direction * min(cruise, sqrt(0.83 * remaining), remaining), steer
+        return direction * min(self.cruise[self.leg], sqrt(0.83 * remaining), remaining), steer
