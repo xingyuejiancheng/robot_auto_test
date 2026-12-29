@@ -81,7 +81,7 @@ def aircraft(marker):
     {axle("equalizer", "column", "bogie", "1 0 0", pivot=pose(0, 0, 0.33), limit=0.06)}</model>"""
 
 
-def world(out, gap, person, closure, objects=(), marker=True):
+def world(out, gap, person, closure, objects=(), marker=True, airport=None):
     out.mkdir(parents=True, exist_ok=True)
     pavement = block("ground", 0, 0, -0.15, 800, 800, 0.3, ".24 .29 .32")
     for name, x, y, length, width in objects:
@@ -91,6 +91,12 @@ def world(out, gap, person, closure, objects=(), marker=True):
         _, x, y, length, width = closure
         barrier = f"""<model name="barrier"><static>true</static>{pose(x, y, -10)}
         <link name="wall">{block("closure", 0, 0, 1.5, length, width, 3, "1 0 .6")}</link></model>"""
+    jet = aircraft(marker)
+    scenery = ""
+    if airport is not None:
+        from .apron import airfield
+        jet, pavement = airfield(out, airport, jet, pavement)
+        scenery = "<background>.59 .76 .89 1</background>"
     file = out / "stand.sdf"
     file.write_text(f"""<sdf version="1.10"><world name="stand">
     <physics name="fixed" type="ignored"><max_step_size>{STEP}</max_step_size><real_time_factor>0</real_time_factor></physics>
@@ -99,8 +105,8 @@ def world(out, gap, person, closure, objects=(), marker=True):
     <plugin filename="gz-sim-forcetorque-system" name="gz::sim::systems::ForceTorque"/>
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
     <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine><headless>true</headless></plugin>
-    <scene><ambient>.68 .68 .68 1</ambient></scene>
+    <scene>{scenery}<ambient>.68 .68 .68 1</ambient></scene>
     <light type="directional" name="sun"><direction>-.3 .3 -1</direction><diffuse>1 1 1 1</diffuse></light>
     <model name="apron"><static>true</static><link name="pavement">{pavement}</link></model>
-    {worker(*person)}{barrier}{tractor(gap)}{aircraft(marker)}</world></sdf>""")
+    {worker(*person)}{barrier}{tractor(gap)}{jet}</world></sdf>""")
     return file.resolve()

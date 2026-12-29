@@ -44,6 +44,7 @@ def simulate(rig, goal, closure, crossing, fault, out, obstacles=()):
     old_person = rig.observed
     best = 0
     closed = False
+    last_capture = -5
     for k in range(3000):
         now, state = rig.now, rig.state
         dx, dy = state[0] - old[0], state[1] - old[1]
@@ -110,6 +111,12 @@ def simulate(rig, goal, closure, crossing, fault, out, obstacles=()):
             "cameraTime": rig.rgb[0] if rig.rgb else None,
             "forceTime": rig.stamp,
         }
+        if getattr(rig, "airport", False):
+            frame.update(bodies=rig.bodies, wheels=rig.wheel_angles)
+            capture = rig.overview
+            if capture is not None and capture[0] - last_capture >= 4.99:
+                last_capture = capture[0]
+                frame["observer"] = [last_capture, write_frame(out, f"gazebo-{last_capture:06.1f}.png", capture[1])]
         # The world event is independent of the planner. Keep the closed area in
         # both the scene and the planning map through release and departure.
         if closure and not closed and phase == "PUSH" and hypot(*state[:2]) > 6:
@@ -295,6 +302,7 @@ def simulate(rig, goal, closure, crossing, fault, out, obstacles=()):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--target", type=float, nargs=3, default=(-95.0, -35.0, 45.0))
+    parser.add_argument("--apron", action="store_true", help="Use the A12 terminal, surveyed occupancy and observer camera")
     parser.add_argument("--gap", type=float, default=6.0)
     parser.add_argument("--closure", type=float, nargs=4)
     parser.add_argument("--obstacle", type=float, nargs=4, action="append", default=[])
@@ -308,6 +316,13 @@ def main():
     goal = Stand(*args.target[:2], radians(args.target[2]))
     closure = ("road", *args.closure) if args.closure else None
     objects = [("fixed" + str(i), *values) for i, values in enumerate(args.obstacle)]
+    airport = None
+    extra = list(objects)
+    if args.apron:
+        from ..adapters.apron import obstacles
+        from ..assets import prepare
+        airport = prepare()
+        objects.extend(obstacles())
     if not 2 <= args.gap <= 12 or hypot(goal.x, goal.y) > 270:
         parser.error("Use a gap of 2–12 m and a target within 270 m")
     for rectangle in args.obstacle + ([args.closure] if args.closure else []):
@@ -326,8 +341,11 @@ def main():
         "obstacles": objects,
         "fault": args.fault,
     }
+    if args.apron:
+        request["apron"] = "A12"
     (args.out / "request.json").write_text(json.dumps(request, indent=2))
-    rig = StandRig(world(args.out, args.gap, person, closure, objects, args.fault != "marker"), person)
+    sdf = world(args.out, args.gap, person, closure, extra, args.fault != "marker", airport)
+    rig = StandRig(sdf, person, args.apron)
     try:
         run = simulate(rig, goal, closure, args.crossing, args.fault, args.out, objects)
     finally:

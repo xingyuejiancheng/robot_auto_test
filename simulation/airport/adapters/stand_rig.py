@@ -32,7 +32,10 @@ class StandRig:
 
     laser = Rig.laser
 
-    def __init__(self, sdf, person):
+    def observer(self, msg):
+        self.overview = stamp(msg), np.frombuffer(msg.data, np.uint8).reshape(msg.height, msg.width, 3)
+
+    def __init__(self, sdf, person, airport=False):
         self.bus = Node()
         self.links, self.contacts = {}, {}
         self.dock = self.scan = self.rgb = None
@@ -45,6 +48,11 @@ class StandRig:
         self.barrier = None
         self.brake = True
         self.topics = []
+        self.overview = None
+        self.airport = airport
+        if airport:
+            self.bus.subscribe(Image, "/stand/overview", self.observer)
+            self.topics.append("/stand/overview")
         for topic, kind, callback in (
             ("/stand/dock", Image, self.camera),
             ("/airport/rgb", Image, self.image),
@@ -160,6 +168,15 @@ class StandRig:
             bogie.pos().y(),
             jet.rot().yaw(),
         )
+        if self.airport:
+            self.bodies = {
+                key: (p.pos().x(), p.pos().y(), p.pos().z(), p.rot().roll(), p.rot().pitch(), p.rot().yaw())
+                for key, p in zip(("tractor", "jet", "bogie"), (tug, jet, bogie))
+            }
+            self.wheel_angles = [
+                self.joints[side].position(ecm)[0] for side in
+                ("steer_l_joint", "steer_r_joint", "rear_l_spin", "rear_r_spin", "main_l_spin", "main_r_spin")
+            ]
         self.height = bogie.pos().z()
         self.pitch = jet.rot().pitch()
         self.yaw = bogie.rot().yaw()
