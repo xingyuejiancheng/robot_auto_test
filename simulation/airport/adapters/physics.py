@@ -100,6 +100,9 @@ class Rig:
             if self.second:
                 self.other.set_world_pose_cmd(ecm, Pose3d(*self.second, 0, 0, 0, 0))
             self.walker.set_world_pose_cmd(ecm, Pose3d(*self.person, 0, 0, 0, 0))
+        self.drive(ecm)
+
+    def drive(self, ecm):
         speed, delta = self.cmd
         lower, upper = (-self.ramp, .8) if self.speed < 0 or speed < 0 else (-.8, self.ramp)
         self.speed += max(lower * STEP, min(upper * STEP, speed - self.speed))

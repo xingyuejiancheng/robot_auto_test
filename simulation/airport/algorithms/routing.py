@@ -113,7 +113,7 @@ def signed_search(state, goal, objects):
     prefix = []
     # Recover alignment before changing direction, including mid-turn replans.
     beta = state[2]-state[8]
-    n = ceil(abs(beta)*180)
+    n = ceil(abs(beta)*180) if abs(beta) > 1e-8 else 0
     for i in range(n):
         b = state[2]-state[8]
         turn = ((beta*(1-(i+1)/n)-b)*MAIN + .2*sin(b))/(MAIN+OFFSET*cos(b))
@@ -127,7 +127,7 @@ def signed_search(state, goal, objects):
     dx, dy = goal.x-x, goal.y-y
     angle = wrap(goal.yaw-yaw)
     candidates = []
-    if abs(angle) < 1e-7 and abs(dx*sin(yaw)-dy*cos(yaw)) < .01:
+    if abs(angle) < .005 and abs(dx*sin(yaw)-dy*cos(yaw)) < .06:
         distance = dx*cos(yaw)+dy*sin(yaw)
         candidates.append((abs(distance), (distance, [], 0., [], 0.)))
     for mid in (angle, radians(45), radians(-45), radians(90), radians(-90),

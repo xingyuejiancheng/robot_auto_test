@@ -11,6 +11,7 @@ Usage: bash simulation/run.sh [stock|bicycle] [navigation|bend]
 Defaults: stock navigation. Airport runs seven forward cases by default.
 Use airport pushback for ten bidirectional cases, airport all for all 17.
 Use airport cycle for a continuous MuJoCo trial (see docs/airport.md).
+Use airport stand for continuous Gazebo service with camera docking and MPPI.
 See docs/airport.md for aircraft assets and case names.
 USAGE
 }
@@ -36,6 +37,11 @@ if [[ $vehicle != airport ]]; then
     tb3/navigation|tb3/bend|ackermann/navigation|ackermann/bend|ackermann/turn) ;;
     *) usage >&2; exit 2 ;;
   esac
+fi
+if [[ $vehicle == airport && ${1:-} == stand ]]; then
+  shift
+  export LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2
+  exec python3 -u -m simulation.airport.application.stand "$@"
 fi
 
 if [[ $vehicle == airport && ${1:-} == cycle ]]; then

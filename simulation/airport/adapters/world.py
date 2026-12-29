@@ -136,29 +136,38 @@ def convoy(data, out):
         <collision name="wings">{pose(-13.7,0,3)}<geometry><box><size>10.5 35.4 1</size></box></geometry></collision>
       </link>
       {axle('nose','tug','jet',pivot=pose(0,0,wheel_z),limit=.72)}"""]
+    return "".join(parts) + wheels() + "</model>"
+
+
+def wheels(aircraft_only=None):
+    """Build the same wheel geometry for coupled and separate models."""
+    parts = []
     for side, sign in [("l", 1), ("r", -1)]:
         knuckle = "steer_" + side
-        parts.append(
-            f'<link name="{knuckle}">{pose(BASE,sign*TRACK/2,R)}{mass(40,0,0,.2,.2,.2)}</link>'
-        )
-        parts.append(axle(knuckle + "_joint", "tug", knuckle, limit=0.55))
+        if not aircraft_only:
+            parts.append(
+                f'<link name="{knuckle}">{pose(BASE,sign*TRACK/2,R)}{mass(40,0,0,.2,.2,.2)}</link>'
+            )
+            parts.append(axle(knuckle + "_joint", "tug", knuckle, limit=0.55))
         for id_, parent, x, y, r, w in [
             ("front", knuckle, BASE, TRACK / 2, R, 0.31),
             ("rear", "tug", 0, TRACK / 2, R, 0.31),
             ("main", "jet", -OFFSET - MAIN, 3.9, 0.60, 0.64),
         ]:
+            if aircraft_only is not None and (id_ == "main") != aircraft_only:
+                continue
             name = id_ + "_" + side
             cyl = f"<pose>0 0 0 {pi/2} 0 0</pose><geometry><cylinder><radius>{r}</radius><length>{w}</length></cylinder></geometry>"
             vis = (
                 f'<visual name="tyre">{cyl}<material><diffuse>{DARK} 1</diffuse></material></visual>'
-                if id_ != "main"
+                if id_ != "main" or aircraft_only
                 else ""
             )
             parts.append(
                 f'<link name="{name}">{pose(x,sign*y,r)}{mass(110,0,0,r*2,w,r*2)}{vis}<collision name="wheel">{cyl}</collision></link>'
             )
             parts.append(axle(name + "_spin", parent, name, "0 1 0", limit=None))
-    return "".join(parts) + "</model>"
+    return "".join(parts)
 
 
 def world(data, out, obstacles=(), person=(110, -30), second=None, start=None):
