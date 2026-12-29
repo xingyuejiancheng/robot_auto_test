@@ -1,0 +1,4 @@
+nominal 0
+short 0
+jam 1
+stuck 1
