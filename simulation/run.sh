@@ -10,6 +10,7 @@ Usage: bash simulation/run.sh [stock|bicycle] [navigation|bend]
        bash simulation/run.sh airport [CASE ...]
 Defaults: stock navigation. Airport runs seven forward cases by default.
 Use airport pushback for ten bidirectional cases, airport all for all 17.
+Use airport cycle for a continuous MuJoCo trial (see docs/airport.md).
 See docs/airport.md for aircraft assets and case names.
 USAGE
 }
@@ -37,6 +38,10 @@ if [[ $vehicle != airport ]]; then
   esac
 fi
 
+if [[ $vehicle == airport && ${1:-} == cycle ]]; then
+  shift
+  exec python3 -m simulation.airport.application.cycle "$@"
+fi
 if [[ $vehicle == airport && ${1:-} == route ]]; then
   shift
   exec python3 -m simulation.airport.application.route "$@"

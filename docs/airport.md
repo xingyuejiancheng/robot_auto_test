@@ -133,3 +133,33 @@ Gazebo 仅接入这一个静态任务。动态道路更新目前只在 route 中
 test_mppi_feedback 在理想固定步长运动学上用 MPPI 反馈转向，
 不包含 Gazebo 轮胎打滑、RTK 或换向停稳过程。路线测试和控制器测试的
 速度、步长模型不同，不能将两者作为物理仿真结果。
+
+## 单世界接近、抱轮、推出、释放与撤离
+
+在仓库根目录用独立 Python 环境运行，无需 ROS 或飞机网格。此入口只运行民用仿真。
+
+```sh
+python3 -m venv .venv-cycle
+. .venv-cycle/bin/activate
+python3 -m pip install -r simulation/airport/cycle.txt
+bash simulation/run.sh airport cycle --out results/nominal
+bash simulation/run.sh airport cycle --gap 4 --distance 6 --out results/short
+python3 -m unittest discover -s tests -p 'test_airport*.py' -v
+# 以下两项预期非零退出，分别在合拢和释放时阻止后续动作
+bash simulation/run.sh airport cycle --fault jam --out results/jam
+bash simulation/run.sh airport cycle --fault stuck --out results/stuck
+```
+
+打开输出目录的 index.html 可离线播放。model.xml 是初始物理模型，run.json
+以 10 Hz 及阶段切换时刻记录同一 MuJoCo 世界。物理步长 2 ms。q 依次为主轮纵向位移、
+飞机俯仰弧度、牵引车纵向位移、举升行程、左右夹爪行程，v 和 force 为对应的
+广义速度和外加广义力。nose、cup 是前轮中心和抱轮中心的世界 X，z 是前轮中心高度。
+speed 是速度指令。supported 和 grounded 记录前轮与抱轮机构或地面接触的轮名。
+默认初始间距 8 m，可选 2–15 m。前轮初始 X=0，推出距离 2–25 m，目标为其负值。
+
+50 吨飞机绕主轮俯仰，14 吨牵引车底盘纵向受力。双侧夹爪从两侧滑入，
+每侧两个托块靠接触力举升和推动球形等效轮胎。无焊接切换、位姿重置或飞机驱动力，
+飞机主轮仅有阻尼及制动。阶段条件连续满足 0.4 秒才切换。推出检查双轮承托、
+离地和对中，落轮后确认卸载，开爪后才能撤离。故障停止驱动并施加制动。
+测试阈值不能用于实车。仅模拟平直对中工位，直接读取仿真真值，未建模横向转向、
+感知识别、轮胎滚动、液压系统和复杂障碍。独立于 Gazebo 和路径搜索入口。

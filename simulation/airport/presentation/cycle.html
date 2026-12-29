@@ -1,0 +1,73 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>机场牵引 · 连续物理仿真</title>
+<style>
+body{background:#081522;color:#f1f6fa;font:16px system-ui;margin:4vw auto;width:min(94%,1050px)}
+header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h2{margin-right:auto}svg{width:100%;background:#102438;border-radius:14px;margin:16px 0}
+text{fill:#c5d8e4;font:16px system-ui}button,select{border:none;border-radius:7px;padding:10px 14px;background:#203951;color:white;font:inherit;cursor:pointer}
+.active,#play{background:#69e0c1;color:#081522}input{flex:1;accent-color:#69e0c1}
+small{color:#9ab3c6}#info{color:#69e0c1;font-variant-numeric:tabular-nums}
+</style>
+<header><h2>机场牵引 · 连续物理仿真</h2><small>MuJoCo　/　直线作业道　/　记录回放</small></header>
+<nav id="phases"></nav>
+<svg viewBox="0 0 1000 470">
+<path d="M20 202H980 M20 239H980" stroke="#557289"/>
+<text x="28" y="37">纵向位置　·　前轮目标线</text>
+<path id="target" stroke="#69e0c1" stroke-dasharray="5 6"/>
+<g id="plane"><rect x="-352" y="-76" width="412" height="46" rx="23" fill="#a9c2d6"/>
+<path d="M-320 -50l-24 -66h24l55 66" fill="#a9c2d6"/>
+<path d="M-163 -38v38 M0 -38v38" stroke="#a9c2d6" stroke-width="6"/>
+<circle cx="-163" r="6" fill="#020b12"/><circle r="4" fill="#020b12"/></g>
+<g id="truck"><path d="M0 198h30" stroke="#f7b75a" stroke-width="5"/>
+<rect x="8" y="183" width="59" height="15" fill="#f7b75a"/>
+<circle cx="20" cy="197" r="5"/><circle cx="52" cy="197" r="5"/></g>
+<text x="28" y="274">前轮侧视　·　橙色为抱轮块</text>
+<path d="M28 440h428" stroke="#91adbe"/>
+<circle id="wheel" cx="240" r="62.7" fill="#06111c" stroke="#9db4c8" stroke-width="3"/>
+<g id="pads" fill="#f7b75a"><rect x="-76" y="-31.35" width="19" height="22.8"/><rect x="57" y="-31.35" width="19" height="22.8"/></g>
+<text x="540" y="274">双轮俯视　·　横向合拢</text>
+<g fill="#05121e" stroke="#a9c2d6"><rect x="699" y="291" width="102" height="31" rx="8"/><rect x="699" y="393" width="102" height="31" rx="8"/></g>
+<g id="jaws" fill="#f7b75a"></g>
+</svg>
+<footer><button id="play">播放</button><input id="seek" type="range" min="0" value="0" step="0.001" aria-label="时间">
+<select id="rate" aria-label="倍速"><option>1</option><option selected>2</option><option>4</option></select>倍速</footer>
+<p id="info"></p><small>示意外形，局部视图独立缩放。数据取自同一物理世界，按采样时刻显示。仅用于仿真。</small>
+<script>
+const run=__RUN__, frames=run.trace, end=frames.at(-1).t;
+const $=id=>document.getElementById(id), seek=$('seek'), labels={APPROACH:'接近',CLAMP:'抱轮',LIFT:'举升',PUSH:'推出',LOWER:'落轮',OPEN:'释放',RETREAT:'撤离'};
+let playing=false,last=0;
+seek.max=end;
+for(const key in labels){
+ const first=frames.find(f=>f.phase===key);
+ if(!first)continue;
+ const b=document.createElement('button'); b.id=key;b.textContent=labels[key];
+ b.onclick=()=>{seek.value=first.t;draw()};$('phases').append(b);
+}
+const scale=Math.min(12,490/(-run.goal),170/run.initialGap);const x=p=>750+scale*p;
+$('target').setAttribute('d','M'+x(run.goal)+' 55V226');
+function draw(){
+ const f=frames.find(a=>a.t>=+seek.value)||frames.at(-1),dx=f.cup-f.nose;
+ for(const b of $('phases').children)b.className=b.id===f.phase?'active':'';
+ const move=(id,a,b)=>$(id).setAttribute('transform','translate('+a+' '+b+')');
+ move('plane',x(f.nose),202-12*f.z);
+ move('truck',x(f.cup),0);
+ $('wheel').setAttribute('cy',440-190*f.z);
+ move('pads',240+190*dx,440-190*f.q[3]);
+ .style.display=Math.abs(dx)>0.8?'none':'';
+ $('pads').style.opacity=Math.min(f.q[4],f.q[5])>.43?1:.2;
+ $('jaws').innerHTML=[-1,1].map((s,i)=>[-1,1].map(d=>{
+ const a=750+155*(dx+d*.35),b=357.5+s*120*(.98-f.q[4+i]);
+ return '<rect x="'+(a-8)+'" y="'+(b-14)+'" width="16" height="28"/>';
+ }).join('')).join('');
+ $('info').textContent=f.t.toFixed(1)+' s　前轮 '+f.nose.toFixed(3)+' m　离地 '+Math.max(0,(f.z-.33)*1000).toFixed(0)+' mm　车速 '+f.v[2].toFixed(3)+' m/s　接地 '+f.grounded.length+'　托举 '+f.supported.length+(+seek.value>=end-.001?'　'+run.result:'');
+}
+function tick(t){
+ if(!playing)return;
+ seek.value=Math.min(end,+seek.value+(t-last)*.001*+$('rate').value);last=t;draw();
+ if(+seek.value>=end-.001){playing=false;$('play').textContent='重播'}else requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'暂停':'播放';
+ if(playing){if(+seek.value>=end-.001)seek.value=0;last=performance.now();requestAnimationFrame(tick)}};
+seek.oninput=draw;draw();
+</script></html>
