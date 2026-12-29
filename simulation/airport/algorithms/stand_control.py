@@ -108,6 +108,10 @@ class Pilot:
         self.leg = self.index = self.stable = 0
         self.done = False
 
+    @property
+    def service_braking(self):
+        return 0.4 if self.cruise[self.leg] == 0.8 else 0.8
+
     def command(self, state, steering, stopped, hold):
         direction, path = self.legs[self.leg]
         self.index = min(
@@ -132,4 +136,6 @@ class Pilot:
             ref = path[self.index][0][i]
             pose[i] = ref + wrap(state[i] - ref)
         steer, _ = self.controller.solve(pose, path, self.index, direction, steering)
-        return direction * min(self.cruise[self.leg], sqrt(0.83 * remaining), remaining), steer
+        # Reserve travel for discretisation and control latency on slow legs.
+        factor = min(0.83, 1.7 * self.service_braking)
+        return direction * min(self.cruise[self.leg], sqrt(factor * remaining), remaining), steer

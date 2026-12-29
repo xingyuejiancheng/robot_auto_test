@@ -250,6 +250,12 @@ def simulate(rig, goal, closure, crossing, fault, out, obstacles=()):
                 rig.lift = rig.ref
             if stopped:
                 finish = guard.trip
+        # Only a normal manoeuvre can soften braking. A hold, map update or
+        # protection trip always uses the full braking rate.
+        rig.deceleration = 0.8
+        if phase == "PUSH" and pilot and not (guard.trip or replan or frame.get("hold")):
+            rig.deceleration = pilot.service_braking
+        frame["deceleration"] = rig.deceleration
         settled = settled + 1 if next_phase else 0
         frame.update(command=v, steering=steer, trip=guard.trip, brake=rig.brake)
         frames.append(frame)

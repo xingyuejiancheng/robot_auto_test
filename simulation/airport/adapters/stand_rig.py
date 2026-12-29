@@ -24,6 +24,7 @@ def stamp(msg):
 class StandRig:
     drive = Rig.drive
     drop_rgb = False
+    deceleration = 0.8
 
     def image(self, msg):
         if not self.drop_rgb:
@@ -114,7 +115,7 @@ class StandRig:
             self.deploy = None
         if self.tick % 20 == 0:
             self.walker.set_world_pose_cmd(ecm, Pose3d(*self.person, 0, 0, 0, 0))
-        self.drive(ecm)
+        self.drive(ecm, self.deceleration)
         # Slow at first contact and before touchdown. The loaded springs
         # deflect before ground contact, so start slowing above that point.
         rate = 0.006 if self.ref < 0.031 else 0.045

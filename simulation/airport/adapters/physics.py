@@ -102,9 +102,12 @@ class Rig:
             self.walker.set_world_pose_cmd(ecm, Pose3d(*self.person, 0, 0, 0, 0))
         self.drive(ecm)
 
-    def drive(self, ecm):
+    def drive(self, ecm, deceleration=0.8):
         speed, delta = self.cmd
-        lower, upper = (-self.ramp, .8) if self.speed < 0 or speed < 0 else (-.8, self.ramp)
+        if self.speed < 0 or speed < 0:
+            lower, upper = -self.ramp, deceleration
+        else:
+            lower, upper = -deceleration, self.ramp
         self.speed += max(lower * STEP, min(upper * STEP, speed - self.speed))
         v = self.speed
         # Limit steering travel at the physics tick. Instantaneous rear-wheel
