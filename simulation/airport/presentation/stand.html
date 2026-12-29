@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无杆牵引 · Gazebo 物理闭环回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b141d;color:#eaf3fc;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1160px,94vw);margin:28px auto}header,.row,nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header{justify-content:space-between}h1{font-size:24px;margin:4px 0 10px}small,figcaption,p{color:#a2b5c7}
+header span{color:#73e0cb}section,figure{margin:14px 0;background:#122331;border:1px solid #263848;border-radius:14px;padding:16px}
+#scene{display:block;width:100%;background:#0c1b29;margin:12px 0;border-radius:8px}
+button,select{color:#d2e5f6;background:#203848;font:inherit;border:0;border-radius:6px;padding:7px 11px;cursor:pointer}
+button:hover,button.on,#play{color:#092026;background:#6de2c9}input{flex:1;accent-color:#6de2c9;min-width:100px}
+#readings{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+b{display:block;font-size:19px;font-weight:550;margin-top:3px}figure{flex:1;margin:0;min-width:200px}figure canvas{width:100%;border-radius:4px}
+#legend span{margin-right:12px}#legend{font-size:13px}#label{margin-left:auto;color:#ffcf79}#metrics{line-height:1.9}p{line-height:1.7}
+#cases{padding:10px 0 16px;border-bottom:1px solid #24404f;margin-bottom:14px}
+#cases button{color:#c5d6e6;background:transparent;border:1px solid #305065}#cases button.on,#cases button:hover{color:#7fe5cf;border-color:#6de2c9;background:#153737}
+#cases button.stop.on,#cases button.stop:hover{color:#ffd393;border-color:#d8ae71;background:#423121}
+#plot{width:100%;display:block;cursor:crosshair;margin-top:8px}
+#diagnostic{display:grid;grid-template-columns:minmax(235px,1fr) 2.6fr;gap:24px;align-items:center}
+#jaws{display:block;width:100%;background:#0c1b29;border-radius:8px;margin:8px 0}
+#result{margin-right:12px}#phases button{font-size:14px}#cases:empty{display:none}
+@media(max-width:670px){#diagnostic{grid-template-columns:1fr}#scene{margin-bottom:16px}section{padding:10px}#cases,nav{gap:6px}h1{font-size:21px}}
+</style>
+<main>
+<header><div><small>GAZEBO HARMONIC　/　DART　·　5 ms 物理步长</small><h1>飞机无杆牵引 · 物理闭环回放</h1></div>
+<div><strong id="result"></strong><span id="goal"></span></div></header>
+<nav id="cases" aria-label="选择任务"></nav>
+<nav id="phases" aria-label="跳到阶段"></nav>
+<section>
+<div class="row" id="legend"><span style="color:#8cb8ff">┄ 初始路径</span><span id="again" style="color:#66dec9">┄ 重规划</span><span>━ 后轴实测</span><span id="objects" style="color:#ff7680">■ 障碍物</span><span id="person" style="color:#ffcf79">● 人员</span><strong id="label"></strong></div>
+<canvas id="scene" width="1600" height="760" aria-label="车机测量位姿和规划路径"></canvas>
+<div class="row"><button id="play">播放</button><input type="range" min="0" id="seek" aria-label="仿真时间"><span id="time"></span><select id="rate" aria-label="播放速度"><option>1</option><option>2</option><option selected>5</option><option>10</option></select>倍速</div>
+</section>
+<section id="readings"></section>
+<section id="diagnostic">
+<div><small>抱轮机构　·　前视示意</small><canvas id="jaws" width="540" height="210"></canvas><small id="contact"></small></div>
+<div><div class="row"><span style="color:#ffcb79">水平载荷 / 72 kN</span><span style="color:#77e5d1">铰接角绝对值 / 32°</span><small>点击定位时刻</small></div>
+<canvas id="plot" width="1320" height="235" aria-label="载荷与铰接角占各自保护阈值的比例"></canvas><small>上方虚线为各自的锁停阈值，曲线按每 0.2 秒的采样记录绘制。</small></div>
+</section>
+<div class="row" id="pics"></div>
+<p id="metrics"></p><small>俯视外形按物理姿态示意，网格间距 10 米。抱轮示意根据实测高度与夹爪行程绘制。下方为相机采样快照。仅用于仿真研发。</small>
+</main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id), round=(a,n=2)=>a.toFixed(n);
+const names={detour:"横穿与改道",mirror:"−30° 推出",a12:"A12 机位",north90:"90° 机位",blocked:"封闭目标",camera:"相机丢帧",position:"定位降级",no_tag:"标记缺失"};
+const labels={APPROACH:"视觉接近",CLAMP:"抱轮",LIFT:"举升",PUSH:"牵引与推出",LOWER:"落轮",OPEN:"释放",RETREAT:"撤离"};
+const reasons={VISION:"未识别到定位标记",SENSOR:"观测失效",RTK:"定位非固定解",BLOCKED:"目标封闭，无可用路线",LOAD:"水平载荷超限"};
+const c=$("scene").getContext("2d"), seek=$("seek"), buttons={};
+let timer=0;
+function pause(){clearInterval(timer);timer=0;$("play").textContent="播放"}
+for(const key of ["detour","mirror","north90","a12","blocked","camera","position","no_tag"]){
+ if(!data[key])continue;
+ const b=document.createElement("button");buttons[key]=b;b.textContent=names[key];b.classList.toggle("stop",data[key].result!=="COMPLETE");
+ b.onclick=()=>show(key);$("cases").append(b);
+}
+function show(key){
+ pause();
+ for(const [name,b] of Object.entries(buttons))b.classList.toggle("on",key===name);
+ const D=data[key],F=D.frames,M=D.metrics,g=D.goal,last=F[F.length-1],ok=D.result==="COMPLETE";
+ $("phases").replaceChildren();$("pics").replaceChildren();
+ $("goal").textContent="后轴目标  ("+g.x+", "+g.y+") m  ·  "+round(g.yaw*180/Math.PI,1)+"°";
+ $("result").textContent=ok?"完成撤离":"保护停车";$("result").style.color=ok?"#6de2c9":"#ffcb79";
+ $("again").hidden=!D.plans[1]?.path?.[1];$("objects").hidden=!D.objects.length&&!D.barrier;$("person").hidden=!D.box;
+ const points=F.map(f=>f.state),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ const bounds=[Math.min(...xs,g.x)-42,Math.max(...xs,g.x)+23,Math.min(...ys,g.y)-41,Math.max(...ys,g.y)+32];
+ const scale=Math.min(1600/(bounds[1]-bounds[0]),760/(bounds[3]-bounds[2]));
+ const X=x=>800+(x-(bounds[0]+bounds[1])/2)*scale,Y=y=>380-(y-(bounds[2]+bounds[3])/2)*scale;
+ function line(path,color,width,dash=[]){
+   c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.beginPath();
+   for(const p of path)c.lineTo(X(p[0]),Y(p[1]));c.stroke();c.setLineDash([]);
+ }
+ function circle(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(X(x),Y(y),r,0,Math.PI*2);c.fill()}
+ function local(x,y,a){c.save();c.translate(X(x),Y(y));c.rotate(-a);c.scale(scale,-scale)}
+ function body(p){
+   local(p[6],p[7],p[8]);c.fillStyle="#bbd3e9";c.beginPath();
+   for(const [x,y] of [[5,0],[3,2],[-8,2],[-16,17.8],[-19,17.8],[-15,2],[-27,1.6],[-31,7],[-33,7],[-32,0],[-33,-7],[-31,-7],[-27,-1.6],[-15,-2],[-19,-17.8],[-16,-17.8],[-8,-2],[3,-2]])c.lineTo(x,y);
+   c.closePath();c.fill();c.fillStyle="#466987";c.fillRect(-15,-1,9,2);
+   c.strokeStyle="#a9daf188";c.lineWidth=1.5/scale;c.strokeRect(-19,-17.8,10.6,35.6);c.restore();
+   local(p[0],p[1],p[2]);c.fillStyle="#ffbc52";c.fillRect(-2.5,-1.35,6.4,2.7);c.fillStyle="#183044";c.fillRect(1.6,-1,1.7,2);c.restore();
+   circle(p[0],p[1],4,"#fff");
+ }
+ function mechanism(f){
+   const j=$("jaws").getContext("2d"),z=f.height*165,h=f.slides[2]*165;
+   const offset=Math.hypot(f.state[3]-f.state[6],f.state[4]-f.state[7]);
+   j.clearRect(0,0,540,210);j.fillStyle="#507286";j.fillRect(0,186,540,3);
+   j.fillStyle="#bdcfdf";j.fillRect(255,-z,30,133);j.fillRect(200,126-z,140,11);
+   for(const [side,s] of [["L",1],["R",-1]]){
+     const x=270+70*s,w=270+165*s*(.98-f.slides[side==="L"?0:1]);
+     j.fillStyle="#4b6072";j.fillRect(x-23,77-z,46,109);j.fillStyle="#91a9b8";j.fillRect(x-17,89-z,34,85);
+     if(offset>.65)continue;
+     j.fillStyle=f.contact[side].some(x=>x.startsWith("pad"))?"#73dfc1":"#ffbc52";
+     j.fillRect(w-19,157-h,38,20);j.fillRect(w+s*55-5,113-h,10,63);
+   }
+   const status=side=>f.contact[side].includes("ground_c")?"接地":f.contact[side].some(x=>x.startsWith("pad"))?"承托":"未接触";
+   $("contact").textContent="左轮"+status("L")+"　右轮"+status("R")+"　水平间距 "+round(offset)+" m";
+ }
+ const graph=$("plot"),q=graph.getContext("2d"),px=i=>12+i*1296/Math.max(F.length-1,1);
+ function plot(i){
+   q.clearRect(0,0,1320,235);q.setLineDash([12,8]);q.strokeStyle="#be6674";q.lineWidth=2;
+   q.beginPath();q.moveTo(12,12);q.lineTo(1308,12);q.stroke();q.setLineDash([]);
+   for(const [key,limit,color] of [["load",72,"#ffcb79"],["angle",32,"#77e5d1"]]){
+     q.strokeStyle=color;q.lineWidth=3;q.beginPath();
+     F.forEach((f,k)=>q.lineTo(px(k),220-208*Math.abs(f[key])/limit));q.stroke()
+   }
+   q.fillStyle="#fff";q.fillRect(px(i)-1,0,3,226);
+ }
+ graph.onclick=e=>{const rect=graph.getBoundingClientRect();jump(Math.round(((e.clientX-rect.left)/rect.width*1320-12)/1296*(F.length-1)))};
+ seek.max=F.length-1;
+ function jump(i){pause();seek.value=i;draw()}
+ function jumpButton(text,predicate,id){
+   const i=F.findIndex(predicate);if(i<0)return;
+   const b=document.createElement("button");b.textContent=text;b.onclick=()=>jump(i);if(id)b.id=id;$("phases").append(b);
+ }
+ for(const key in labels)jumpButton(labels[key],f=>f.phase===key,key);
+ if(D.box)jumpButton("人员停车",f=>f.hold&&Math.abs(f.speed)<.01&&f.t>F.find(x=>x.phase==="PUSH").t+2);
+ jumpButton("道路封闭",f=>f.wall);
+ if(D.plans[1]?.path.length>1)jumpButton("启用新路径",f=>f.t>=D.plans[1].t);
+ if(ok&&(D.objects.length||D.barrier))jumpButton("最近间距",f=>f.gap&&f.gap[0]===M.actualGap);
+ jumpButton("触发保护",f=>f.trip);
+ function draw(){
+   const i=+seek.value,f=F[i];c.clearRect(0,0,1600,760);
+   for(let j=-400;j<=400;j+=10){line([[j,-400],[j,400]],"#1b3040",1);line([[-400,j],[400,j]],"#1b3040",1)}
+   for(const [j,plan] of D.plans.entries())if(f.t>=plan.t)line(plan.path,j?"#66dec9":"#8cb8ff",6,[12,9]);
+   for(const [,x,y,l,w] of D.objects.concat(f.wall?[D.barrier]:[])){
+     c.fillStyle="#ff667990";c.fillRect(X(x-l/2),Y(y+w/2),l*scale,w*scale);
+     c.strokeStyle="#ff6679";c.lineWidth=2;c.strokeRect(X(x-l/2)-4,Y(y+w/2)-4,l*scale+8,w*scale+8)
+   }
+   line(points.slice(0,i+1),"#fff",2.8);circle(g.x,g.y,13,"#49dcbb");circle(g.x,g.y,8,"#132430");
+   line([[g.x,g.y],[g.x+5*Math.cos(g.yaw),g.y+5*Math.sin(g.yaw)]],"#49dcbb",3);
+   if(D.box){circle(...f.person,9,"#ffcf79");line([[-49,-18],[-49,55]],"#ffcf7980",2,[5,8])}
+   body(f.state);mechanism(f);plot(i);$("time").textContent=round(f.t,1)+" / "+round(last.t,1)+" s";
+   $("label").textContent=f.trip?"锁停 · "+f.trip:i===F.length-1?"撤离完成":f.replan?"等待重规划":f.hold?"停车等待":labels[f.phase];
+   for(const key in labels)if($(key))$(key).className=key===f.phase?"on":"";
+   const readings=[["车速",round(f.speed)+" m/s"],["前轮离地",round(Math.max(0,f.height)*1000,0)+" mm"],["铰接角",round(f.angle)+"°"],["水平载荷",round(f.load)+" kN"],["左 / 右夹爪行程",f.slides.slice(0,2).map(x=>round(Math.abs(x)*1000,0)).join(" / ")+" mm"],["累计可用路径数",D.plans.filter(p=>p.t<=f.t&&p.path.length>1).length]];
+   $("readings").innerHTML=readings.map(([k,v])=>"<div><small>"+k+"</small><b>"+v+"</b></div>").join("");
+ }
+ $("play").disabled=F.length===1;
+ $("play").onclick=()=>{if(timer)return pause();if(+seek.value===F.length-1)seek.value=0;
+   $("play").textContent="暂停";timer=setInterval(()=>{seek.value=+seek.value+1;draw();if(+seek.value===F.length-1)pause()},200/+$("rate").value)};
+ $("rate").onchange=()=>{if(timer){pause();$("play").click()}};seek.oninput=draw;
+ for(const [key,src] of Object.entries(D.pictures)){
+   const fig=document.createElement("figure"),img=new Image(),cv=document.createElement("canvas");
+   fig.append(cv);const cap=document.createElement("figcaption");
+   cap.textContent={approach:D.result==="VISION"?"接近相机 · 未检测到定位标记":"接近时的前轮标记",aligned:"对准后的前轮标记",worker:"尾部相机 · 激光投影识别框 · "+D.stamp+" s"}[key];fig.append(cap);$("pics").append(fig);
+   img.onload=()=>{cv.width=img.width;cv.height=img.height;const ctx=cv.getContext("2d");ctx.drawImage(img,0,0);
+     if(key==="worker"){const [x,y,r,b]=D.box;ctx.strokeStyle="#00ffbb";ctx.lineWidth=3;ctx.strokeRect(x-3,y-3,r-x+6,b-y+6)}};img.src=src;
+ }
+ $("metrics").textContent=ok?"整程记录　后轴误差 "+round(M.rearError*100,2)+" cm　飞机航向误差 "+round(M.headingErrorDeg,3)+"°　撤离间距 "+round(M.departure)+" m　峰值载荷 "+round(M.maxLoadKN)+" kN"+(D.barrier?"　原路径 / 新路径 / 实测扫掠间距下界 "+[M.oldGap,M.newGap,M.actualGap].map(v=>round(v)).join(" / ")+" m":D.objects.length?"　扫掠间距下界 "+round(M.actualGap)+" m":""):"保护停车　"+(reasons[D.result]||D.result)+"。未报告到达。";
+ seek.value=ok?(D.barrier||D.objects.length?F.findIndex(f=>f.gap&&f.gap[0]===M.actualGap):F.findIndex(f=>Math.abs(f.angle)===M.maxAngleDeg)):F.length-1;draw();
+}
+show(Object.keys(data)[0]);
+</script></html>
