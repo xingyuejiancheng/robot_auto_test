@@ -27,6 +27,8 @@ jobs:
           node-version: 24
       - run: node --test tests/*.test.mjs
       - run: python3 -m unittest discover -s tests
+      - name: Export TowLab regression evidence
+        run: python3 -m workbench.regress --out results/towlab
       - name: Validate simulation configuration and controller
         run: |
           docker compose -f simulation/compose.yaml config --quiet
@@ -53,6 +55,13 @@ jobs:
           node verify-report.mjs "results/${result##*/}" transport case.json
           result=$(docker compose run --rm -T runner node run.mjs transport scenarios/lifecycle.json | tail -n 1)
           node verify-report.mjs "results/${result##*/}" transport scenarios/lifecycle.json
+      - name: Verify read-only ROS 2 telemetry against a synthetic trace
+        run: |
+          docker compose run --rm -T --no-deps \
+            -v "$PWD/workbench:/project/workbench:ro" \
+            -v "$PWD/simulation/airport/algorithms:/project/simulation/airport/algorithms:ro" \
+            -v "$PWD/tests:/project/tests:ro" \
+            runner python3 tests/ros_observer.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

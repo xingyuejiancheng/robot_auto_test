@@ -291,7 +291,6 @@ def simulate(config):
                 if not activate():
                     return finish("unsafe", "障碍已侵入当前净空，无法验证停车")
                 braking = True
-                braking = True
             if braking:
                 if speed == 0:
                     break

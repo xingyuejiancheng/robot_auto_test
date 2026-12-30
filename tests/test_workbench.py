@@ -22,6 +22,28 @@ class Evidence(unittest.TestCase):
         self.assertEqual([c["name"] for c in gap["checks"] if not c["passed"]], ["采样连续"])
         self.assertEqual(gap["outcome"], "arrived")
 
+    def test_public_report_is_current_and_contains_only_reviewed_examples(self):
+        # No SQLite history or device traces should be embedded in the public report.
+        file = Path(__file__).resolve().parents[1] / "examples" / "towlab.html"
+        html = file.read_text(encoding="utf-8")
+        data = html.split("<script>window.OFFLINE_STATE=", 1)[1].split(";</script>", 1)[0]
+        snapshot = strict_json(data)
+        self.assertEqual(snapshot["version"], VERSION)
+        self.assertEqual(snapshot["presets"], PRESETS)
+        self.assertEqual(html, report(snapshot))
+        self.assertEqual(len(snapshot["runs"]), 4)
+        for saved, generated in zip(snapshot["runs"], suite()):
+            # Reproduce the actual inputs and outcomes without depending on
+            # sub-millimetre floating point agreement across platforms.
+            for field in ("source", "name", "version", "expected", "outcome", "config", "passed"):
+                self.assertEqual(saved[field], generated[field])
+            self.assertEqual(len(saved["frames"]), len(generated["frames"]))
+            self.assertEqual(saved["checks"], generated["checks"])
+            self.assertEqual(len(saved["events"]), len(generated["events"]))
+            for event, expected in zip(saved["events"], generated["events"]):
+                self.assertAlmostEqual(event["t"], expected["t"], places=6)
+                self.assertEqual(event["message"], expected["message"])
+
     def test_wrong_expectation_and_replan_in_motion(self):
         run = run_case(PRESETS["blocked"], "arrived")
         self.assertFalse(run["passed"])

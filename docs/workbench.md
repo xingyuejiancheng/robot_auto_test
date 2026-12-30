@@ -76,3 +76,18 @@ python3 -m workbench.capture --manifest results/bench/manifest.json --input resu
 可省略 `--input` 从标准输入读取，或在有 ROS 2、`rclpy` 和 `std_msgs` 的隔离台架使用 `--ros-topic /test/tow_telemetry --seconds 120` 替换 `--input 文件`。适配器须把每条 JSON 封装为一个 `std_msgs/msg/String` 消息。该订阅端不下发控制指令。缺失终态、序号断裂或格式错误会中止采集。
 
 **复核范围。** 导入时忽略上游提供的通过标记、净距和汇总，按本仓库车组几何重算。默认场景使用 2 m/s 速度上限、32° 夹角上限和 2 秒最大采样间隔。到达时检查位置误差不超过 0.4 m、航向误差不超过 1.5°、末速绝对值不超过 0.01 m/s。另有运动一致性、路径切换、障碍注入和扫掠检查，容差详见[验收代码](../workbench/core.py)。这些是示例验收条件。实机接入前需另行确认坐标系、时间同步、几何、阈值、信号可信度和现场试验流程。真实制动能力、通信时延和安全性能仍需独立验证。
+
+### 用 ROS 2 复核采集链路
+
+[订阅集成测试](../tests/ros_observer.py)在独立容器中生成 9 个采样帧和 1 个终态消息，通过随机命名的本地 ROS 2 话题发给单独的采集进程。收到消息后逐帧核对数据、来源、终态和 6 m 里程。本测试的发布端只发合成遥测，和工作台的只读采集端分开运行。以下命令从仓库根目录执行，需要 Docker Compose v2。
+
+```sh
+docker compose build runner
+docker compose run --rm -T --no-deps \
+  -v "$PWD/workbench:/project/workbench:ro" \
+  -v "$PWD/simulation/airport/algorithms:/project/simulation/airport/algorithms:ro" \
+  -v "$PWD/tests:/project/tests:ro" \
+  runner python3 tests/ros_observer.py
+```
+
+这项验证覆盖 ROS 2 消息传输与解析，不涉及真实传感器、物理制动或硬件在环。
