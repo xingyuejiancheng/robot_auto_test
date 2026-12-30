@@ -6,11 +6,12 @@ objects and planning obstacles. The aircraft's existing physics is unchanged.
 """
 
 import gzip
+import itertools
 from collections import defaultdict
-from math import atan2, cos, hypot, pi, sin
+from math import cos, hypot, pi, sin
 from pathlib import Path
 
-from .world import block, pose
+from .world import pose
 
 IVORY = "e5e9eb"
 CHALK = "f9f7ee"
@@ -175,12 +176,12 @@ class Mesh:
         return "".join(parts)
 
 
-def airliner(data):
+def airliner(data, level="lod2"):
     """Use the project's verified, nose-gear-free CC0 twin jet."""
     plane = Mesh()
     for key, color in JET.items():
         vs, ns = [], []
-        with gzip.open(data / f"lod2-{key}.obj.gz", "rt") as f:
+        with gzip.open(data / f"{level}-{key}.obj.gz", "rt") as f:
             for line in f:
                 kind, *fields = line.split()
                 if kind in ("v", "vn"):
@@ -240,7 +241,7 @@ def letters(mesh, label, x, y, z, size, color, upright=False, angle=0):
                 ((u + 0.8 * index - 0.4 * len(label) + 0.12) * size, (v - 0.5) * size)
                 for u, v in stroke
             ]
-            for a, b in zip(points, points[1:]):
+            for a, b in itertools.pairwise(points):
                 if upright:
                     # Read from the taxiway looking towards +X.
                     du, dv = b[0] - a[0], b[1] - a[1]
@@ -473,7 +474,7 @@ def airfield(out, data, jet, pavement):
     for name, x, y, l, w, h in FIXED:
         pavement += f'<collision name="{name}_c">{pose(x, y, h / 2)}<geometry><box><size>{l} {w} {h}</size></box></geometry></collision>'
     # External observer has no connection to the decision logic.
-    pavement += f"""<sensor name="overlook" type="camera"><pose>-46 -39 14 0 0.219 0.811</pose>
+    pavement += """<sensor name="overlook" type="camera"><pose>-46 -39 14 0 0.219 0.811</pose>
         <topic>/stand/overview</topic><always_on>true</always_on><update_rate>1</update_rate>
         <camera><horizontal_fov>1.22</horizontal_fov><image><width>960</width><height>540</height>
         <format>R8G8B8</format></image><clip><near>.2</near><far>450</far></clip></camera></sensor>"""

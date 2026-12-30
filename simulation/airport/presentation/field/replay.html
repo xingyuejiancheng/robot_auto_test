@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A12 → B15 · 机坪作业回放</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#0b141e;color:#eaf1fa;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0}main{width:min(1400px,96vw);margin:21px auto 48px}header,section,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin:14px 0}h1{margin:0;font-size:24px;font-weight:620}small,.soft{color:#9faec0}#tag{color:#86dfc9;font-weight:550}
+button,select{font:inherit;border:1px solid #32485e;background:#172a3d;color:#f0f5fc;padding:6px 13px;border-radius:7px;cursor:pointer}
+button:hover,button:focus-visible,.on,#play{color:#081e27;background:#82ecce;border-color:#82ecce}button:disabled{opacity:.4;cursor:default}
+section{border:1px solid #25394b;background:#122331;border-radius:12px;padding:12px;margin-bottom:12px}
+#stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#162739;border-radius:7px}
+canvas,#observer{width:100%;height:100%;object-fit:contain;display:block}#canvas{cursor:grab;touch-action:none}#canvas:active{cursor:grabbing}
+#stage .row{pointer-events:none;position:absolute;left:16px;right:16px;top:15px;justify-content:space-between}
+.flag{background:#071c2fda;border-radius:6px;padding:6px 13px;color:#f3f6fa}
+#phase{position:absolute;bottom:15px;left:16px;color:#dbfff6}
+#observeNote{color:#ffd490}#info{position:absolute;inset:0;display:grid;place-items:center;background:#14293d}
+[hidden]{display:none!important}#transport{width:100%}#seek{accent-color:#7be5c6;flex:1;min-width:100px;cursor:pointer}
+nav{margin-bottom:10px}nav button{padding:5px 10px;font-size:14px}#events button{border-color:#325066;background:transparent;color:#c9d9e9}
+#events button:hover{background:#28425b}#events button.current{color:#7cf1ce;border-color:#6cd7b9}
+#readouts{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:13px 0}
+#readouts div{border:1px solid #293f54;background:#122331;border-radius:9px;padding:12px 16px}
+#readouts b{font-size:20px;font-weight:570;display:block}
+figure{flex:1;min-width:230px;margin:0}figure img{width:100%;display:block;border-radius:6px}
+figcaption{font-size:13px;color:#a7b8cb;margin:5px 0}#worker{position:relative}#box{position:absolute;outline:2px solid #50ffd4}
+#paths{accent-color:#72dac4}#controls{margin-left:auto}#result{color:#caddf0}#status{margin:0 0 10px}
+#tour:fullscreen{width:100vw;height:100vh;background:#0b141e;overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#tour:fullscreen section,#tour:fullscreen nav{width:min(96vw,calc((100vh - 170px)*1.7778))}
+@media(max-width:820px){#readouts{grid-template-columns:repeat(3,1fr)}#readouts div{padding:8px 10px}#readouts b{font-size:16px}
+#controls{margin-left:0}h1{font-size:20px}button,select,nav button{padding:5px 9px;font-size:13px}nav{gap:5px}
+#stage .row{left:6px;right:6px;top:6px}.flag{font-size:11px;padding:4px 6px}#phase{left:6px;bottom:6px}
+section{padding:7px}#transport{font-size:13px;gap:6px}#tour:fullscreen section,#tour:fullscreen nav{width:96vw}}
+</style>
+<main>
+<header><div><small>GAZEBO HARMONIC　 /　 DART　 /　 机场牵引仿真</small><h1>A12 接触机位　→　B15 交接点</h1></div><div id="tag">物理记录已验收　·　完成撤离</div></header>
+<div id="tour">
+<nav id="views" aria-label="取景"><div class="row" id="perspectives"></div>
+<label id="controls"><input type="checkbox" id="paths" checked> 显示后轴规划线</label>
+<button id="full">全屏</button></nav>
+<section>
+<div id="stage">
+<canvas id="canvas" aria-label="拖动旋转，滚轮缩放三维视角"></canvas>
+<img id="observer" alt="Gazebo 固定相机画面" hidden>
+<div class="row"><span class="flag" id="panel">三维姿态回放</span><span class="flag" id="clock"></span></div>
+<div id="phase" class="flag"></div>
+<div id="info">载入本地三维场景…</div>
+</div>
+<div id="transport" class="row"><button id="play">播放</button>
+<input id="seek" type="range" min=".5" step=".1" value=".5" aria-label="跳转仿真时间">
+<span id="stamp"></span><select id="rate" aria-label="倍速"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option></select> 倍速</div>
+</section>
+<nav id="events" aria-label="跳转事件"></nav>
+</div>
+<p class="soft" id="status">拖动画面旋转视角，滚轮缩放。红色虚线为初始规划，青色实线为封路后的新路径。绿色按钮切换视角。</p>
+<div id="readouts"></div>
+<section>
+<figure><img id="cam0" alt="车载相机初始观察"><figcaption>接近相机　/　定位板进入视野</figcaption></figure>
+<figure><img id="cam1" alt="接近终点"><figcaption>接近相机　/　对准前轮</figcaption></figure>
+<figure><div id="worker"><img id="cam2" alt="尾部相机识别地勤人员"><div id="box"></div></div><figcaption>机尾相机　/　激光投影与视觉识别框</figcaption></figure>
+</section>
+<p id="result"></p><p class="soft">这是虚构民航机场中的一次连续作业。三维视图采用仿真器记录的车身、机身、前轮、夹爪和地勤位置，按相邻采样插值。外观、光照、步态、前轮滚动和远景为展示细节。固定相机使用 Gazebo 原始画面，每 5 秒一张。下方为传感器快照。仅用于仿真研究。</p>
+</main>
+<script>
+"use strict";
+(()=>{
+const D=__SIM__;
+const $=id=>document.getElementById(id),F=D.frames, M=D.metrics, end=F.at(-1).t;
+const labels={APPROACH:"视觉接近",CLAMP:"合拢夹爪",LIFT:"举升前轮",PUSH:"转弯推出",LOWER:"落轮",OPEN:"释放前轮",RETREAT:"自主撤离"};
+const events=[["接近",.5],["抱轮",12.8],["举升",20.5],["人员让行",35],["道路封闭",58.5],["重规划",60.5],["停稳换向",76.5],["绕行",110.5],["对准 B15",158.5],["落轮",171],["释放",188],["撤离",198.5]];
+const views=["自动镜头","整机跟随","抱轮特写","牵引车","高空俯视","机尾","固定相机"];
+const rad=Math.PI/180,cos=Math.cos,sin=Math.sin, sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b)=>a.map((x,i)=>x+b[i]);
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),unit=a=>{const n=Math.hypot(...a);return a.map(x=>x/n)};
+const cross=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d],mix=(a,b,u)=>a.map((x,i)=>x+(b[i]-x)*u);
+const matrix=(a,b,c,d)=>new Float32Array([a[0],b[0],c[0],0,a[1],b[1],c[1],0,a[2],b[2],c[2],0,...d,1]);
+const identity=matrix([1,0,0],[0,1,0],[0,0,1],[0,0,0]);
+function axes(f){
+ const r=unit(cross(f,[0,0,1])),up=cross(r,f);
+ return [r,up,f];
+}
+function view(eye,target,fov,aspect){
+ const [r,u,v]=axes(unit(sub(target,eye))), near=Math.hypot(...sub(eye,target))<15?.16:1.9, far=1500;
+ const a=1/Math.tan(fov*rad/2),b=(far+near)/(far-near),c=2*near*far/(far-near);
+ const m=matrix(r.map(x=>x*a/aspect),u.map(x=>x*a),v.map(x=>x*b),[-dot(r,eye)*a/aspect,-dot(u,eye)*a,-dot(v,eye)*b-c]);
+ m[3]=v[0];m[7]=v[1];m[11]=v[2];m[15]=-dot(v,eye);return m;
+}
+const sun=unit([-.53,-.78,1]);
+function shadow(target,radius,res){
+ const [r,u,v]=axes(sun.map(x=>-x)), a=r.map(x=>x/radius),b=u.map(x=>x/radius),c=v.map(x=>x/140);
+ const snap=v=>Math.round(v*res/2)*2/res;
+ return matrix(a,b,c,[-snap(dot(a,target)),-snap(dot(b,target)),-dot(c,target)]);
+}
+function camera(f,idx){
+ const p=f.state,t=p[2],a=p[8],x=p[6],y=p[7];
+ const target={plane:[x-14*cos(a),y-14*sin(a),3.5],coupling:[x,y,.62],tug:[p[0]+cos(t),p[1]+sin(t),1.72],
+ tail:[x-34*cos(a),y-34*sin(a),2.6],walk:[-44.5,f.person[1]*.66,1.6],plan:[-52,-13,0],wing:[-50,5.8,1],departure:[x+2,y+2,1.1]};
+ const [stop,,kind,s,e,lens]=D.shots[idx],start=idx?D.shots[idx-1][0]:.5;
+ const manual=[null,["plane",[a/rad-64,21,51]],["coupling",[t/rad-122,12,4.55]],["tug",[t/rad-53,13,15]],
+ ["plan",[-90,89.6,125]],["tail",[a/rad+157,18,33]]][mode];
+ const targetKind=manual?manual[0]:kind,center=target[targetKind];
+ let [az,el,dist]=manual?manual[1]:mix(s,e,(f.t-start)/(stop-start));
+ az=(az+tilt[0])*rad;el=Math.min(89.8,Math.max(2.6,el+tilt[1]))*rad;dist*=tilt[2];
+ return [add(center,[dist*cos(az)*cos(el),dist*sin(az)*cos(el),dist*sin(el)]),center,manual?38:lens,dist];
+}
+async function unpack(bytes){
+ const raw=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0));
+ const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"));
+ return new Float32Array(await new Response(stream).arrayBuffer());
+}
+async function renderer(){
+ const surface=$("canvas"),gl=surface.getContext("webgl2",{antialias:true,alpha:false});
+ if(!gl)throw Error("WebGL2 unavailable");
+ function program(vert,frag){
+   const p=gl.createProgram();
+   for(const [type,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
+     const s=gl.createShader(type);
+     gl.shaderSource(s,"#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\n"+src);gl.compileShader(s);
+     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);
+   }
+   gl.bindAttribLocation(p,0,"position");gl.bindAttribLocation(p,1,"normal");gl.bindAttribLocation(p,2,"albedo");gl.bindAttribLocation(p,3,"material");
+   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;
+ }
+ const regular=program(D.vert,D.frag),depth=program("in vec3 position; uniform mat4 model,light;void main(){gl_Position=light*model*vec4(position,1.);}","void main(){}");
+ const uniforms=(prog,names)=>Object.fromEntries(names.split(" ").map(k=>[k,gl.getUniformLocation(prog,k)]));
+ const a=uniforms(regular,"sun model light viewProjection eye jet tug noiseTex depthMap"),b=uniforms(depth,"model light");
+ const buffers={},mats=await unpack(D.matrices);
+ function upload(id,buf){
+   const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+   gl.bufferData(gl.ARRAY_BUFFER,buf,gl.STATIC_DRAW);
+   for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===3?1:3,gl.FLOAT,false,40,i*12)}
+   buffers[id]=[vao,buf.length/10];
+ }
+ for(const [id,bytes] of Object.entries(D.shapes)){
+   const buf=await unpack(bytes);upload(id,buf);
+   if(id==="apron"){
+     const cast=new Float32Array(buf.length);let n=0;
+     for(let j=0;j<buf.length;j+=30)if(Math.max(buf[j+2],buf[j+12],buf[j+22])>.075){cast.set(buf.subarray(j,j+30),n);n+=30}
+     upload("staticShade",cast.subarray(0,n));
+   }
+ }
+ const res=2048,fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+ const map=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,map);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,res,res,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+ function linear(){for(const id of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,id,gl.LINEAR)}
+ linear();
+ for(const id of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,id,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,map,0);
+ gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("No depth buffer");
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ let seed=4553;const noise=Uint8Array.from({length:65536},()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed>>>24});
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,256,256,0,gl.RED,gl.UNSIGNED_BYTE,noise);linear();
+ gl.useProgram(regular);gl.uniform1i(a.depthMap,0);gl.uniform1i(a.noiseTex,1);gl.uniform3fv(a.sun,sun);
+ gl.enable(gl.DEPTH_TEST);
+ const set=(id,m)=>gl.uniformMatrix4fv(id,false,m);
+ function item(id,m,loc){let [vao,count]=buffers[id];gl.bindVertexArray(vao);set(loc,m);gl.drawArrays(gl.TRIANGLES,0,count)}
+ return (f,i,u,idx)=>{
+   const w=Math.max(480,Math.min(1920,Math.round(surface.clientWidth*Math.min(1.5,devicePixelRatio))));
+   if(w!==surface.width){surface.width=w;surface.height=Math.round(w*9/16)}
+   const [eye,center,lens,distance]=camera(f,idx),light=shadow(center,distance<19?33:82,res);
+   const count=D.names.length,items=[];
+   for(let k=0;k<count;k++){
+     const off=16*(i*count+k),end=16*(Math.min(i+1,F.length-1)*count+k);
+     const m=mix(mats.subarray(off,off+16),mats.subarray(end,end+16),u);
+     const x=unit(m.slice(0,3)),z=unit(cross(x,m.slice(4,7))),y=cross(z,x);
+     m.set(x,0);m.set(y,4);m.set(z,8);items.push([D.names[k],m]);
+   }
+   if(f.wall){let wall=identity.slice();wall.set(f.wall,12);items.push(["barrier",wall])}
+   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);gl.clear(gl.DEPTH_BUFFER_BIT);
+   gl.useProgram(depth);set(b.light,light);item("staticShade",identity,b.model);
+   for(const [id,m] of items)item(id,m,b.model);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,surface.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.useProgram(regular);set(a.light,light);set(a.viewProjection,view(eye,center,lens,w/surface.height));
+   gl.uniform3fv(a.eye,eye);gl.uniform3fv(a.tug,f.state.slice(0,3));gl.uniform3fv(a.jet,f.state.slice(6));
+   item("apron",identity,a.model);for(const [id,m] of items)item(id,m,a.model);
+   if($("paths").checked&&(mode!==0||idx===6||idx===9))
+      for(let n=0;n<(f.plan??(t>=168.3?2:0));n++)item("plan"+n,identity,a.model);
+   item("sky",identity,a.model);
+ };
+}
+let playback=false,last=0,t=.5,mode=0,tilt=[0,0,1],paint=null;
+const viewButtons=[],eventButtons=[];
+function switchView(id){mode=id;tilt=[0,0,1];draw()}
+for(const [i,title] of views.entries()){
+ const button=document.createElement("button");button.textContent=title;button.onclick=()=>switchView(i);viewButtons.push(button);$("perspectives").append(button)
+}
+for(const [name,time] of events){
+ const b=document.createElement("button");b.textContent=name;b.onclick=()=>{pause();t=time;tilt=[0,0,1];draw()};
+ eventButtons.push(b);$("events").append(b);
+}
+let saved=-1;
+function draw(){
+ const z=Math.max(0,Math.min(F.length-1,(t-.5)*5)),i=Math.floor(z),u=z-i,A=F[i],B=F[Math.min(F.length-1,i+1)];
+ const f={...A,state:mix(A.state,B.state,u),person:mix(A.person,B.person,u),t};
+ const idx=D.shots.findIndex(row=>row[0]>=t-.000001);
+ viewButtons.forEach((b,k)=>b.classList.toggle("on",k===mode));
+ eventButtons.forEach((b,k)=>b.classList.toggle("current",events[k][1]<=t&&(k+1===events.length||t<events[k+1][1])));
+ $("canvas").hidden=mode===6;$("observer").hidden=mode!==6;$("paths").disabled=mode===6;
+ if(mode===6){
+   const photo=D.photos.filter(([time])=>time<=t).at(-1)||D.photos[0];
+   if(photo[0]!==saved){$("observer").src=photo[1];saved=photo[0]}
+   $("panel").textContent="Gazebo 原始相机　"+photo[0].toFixed(1)+" s";
+ }else if(paint){paint(f,i,u,idx<0?D.shots.length-1:idx);$("panel").textContent="三维回放　/　"+views[mode]}
+ $("clock").textContent="SIM   "+t.toFixed(1)+" s";
+ $("phase").textContent=t>=end?"撤离完成":f.replan?"封路停车，等待重规划":f.hold&&t>27?"等待人员通过":labels[f.phase];
+ $("seek").value=t;$("stamp").textContent=t.toFixed(1)+" / "+end.toFixed(1)+" s";
+ const rows=[["牵引车速度",Math.abs(f.speed).toFixed(2)+" m/s"],["前轮离地",Math.max(0,f.height*1000).toFixed(0)+" mm"],["铰接角",f.angle.toFixed(2)+"°"],["水平载荷",f.load.toFixed(1)+" kN"],["夹爪行程",Math.max(0,f.slides[0]*1000).toFixed(0)+" mm"],["已生成路径",(f.plan??(t>=168.3?2:0))+" 条"]];
+ $("readouts").innerHTML=rows.map(([k,v])=>"<div><small>"+k+"</small><b>"+v+"</b></div>").join("");
+}
+function pause(){playback=false;$("play").textContent="播放"}
+function tick(now){if(!playback)return;t=Math.min(end,t+Math.max(0,Math.min(.25,(now-last)/1000))*Number($("rate").value));last=now;draw();if(t>=end)pause();else requestAnimationFrame(tick)}
+$("play").onclick=()=>{if(playback){pause();return}if(t>=end)t=.5;last=performance.now();playback=true;$("play").textContent="暂停";requestAnimationFrame(tick)};
+$("seek").max=end;$("seek").oninput=()=>{t=+$("seek").value;draw()};
+$("paths").onchange=draw;
+$("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():$("tour").requestFullscreen?.();
+document.addEventListener("fullscreenchange",()=>{$("full").textContent=document.fullscreenElement?"退出全屏":"全屏";draw()});
+if(!document.fullscreenEnabled)$("full").hidden=true;
+let drag=null;
+$("canvas").onpointerdown=e=>{drag=[e.clientX,e.clientY];$("canvas").setPointerCapture(e.pointerId)};
+$("canvas").onpointerup=$("canvas").onpointercancel=()=>drag=null;
+$("canvas").onpointermove=e=>{if(!drag)return;tilt[0]-=(e.clientX-drag[0])*.35;tilt[1]+=(e.clientY-drag[1])*.24;drag=[e.clientX,e.clientY];draw()};
+$("canvas").onwheel=e=>{e.preventDefault();tilt[2]=Math.max(.35,Math.min(3.,tilt[2]*Math.exp(e.deltaY*.001)));draw()};
+window.addEventListener("resize",draw);
+D.cameras.forEach((image,i)=>$("cam"+i).src=image);
+const [left,top,right,bottom]=D.worker;
+$("box").style.cssText="left:"+left/6.4+"%;top:"+top/3.2+"%;width:"+(right-left)/6.4+"%;height:"+(bottom-top)/3.2+"%";
+$("result").textContent="作业记录　后轴误差 "+(M.rearError*100).toFixed(2)+" cm　飞机航向误差 "+M.headingErrorDeg.toFixed(3)+"°　扫掠间距下界 "+M.actualGap.toFixed(2)+" m　撤离间距 "+M.departure.toFixed(2)+" m";
+renderer().then(fn=>{paint=fn;draw()}).catch(error=>{
+ console.warn(error);mode=6;viewButtons.slice(0,6).forEach(b=>b.disabled=true);$("status").textContent="此浏览器无法启用 WebGL 2 三维视图，已切换到 Gazebo 原始相机。";draw()
+}).finally(()=>$("info").hidden=true);
+})();
+</script></html>

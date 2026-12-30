@@ -1,0 +1,14 @@
+{
+  "seconds": 203.3,
+  "rearError": 0.012362085354314436,
+  "headingErrorDeg": 0.14745013821609562,
+  "minLift": 0.17871630467070793,
+  "departure": 7.971218236100765,
+  "maxLoadKN": 57.10911016419975,
+  "maxAngleDeg": 15.047976513075772,
+  "workerFrames": 148,
+  "stoppedFrames": 110,
+  "oldGap": -3.1274566805831556,
+  "newGap": 3.7418739263775724,
+  "actualGap": 3.4721703524522054
+}
