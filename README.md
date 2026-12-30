@@ -1,8 +1,54 @@
-# 机器人仿真与回归测试 · Robot Simulation & Regression
+# TowLab · 机器人仿真与回归测试
 
-项目标识为 `robot-simulation-regression`，GitHub 仓库仍为 [xingyuejiancheng/robot_auto_test](https://github.com/xingyuejiancheng/robot_auto_test)。现有克隆地址和脚本入口继续有效。
+一台机场牵引车带着飞机绕过新出现的障碍。**它是否先停稳再换路线？机翼有没有越过净距限制？采样中断时，还能给出通过结论吗？** TowLab 把运行轨迹、事件和断言放在同一条时间轴上，可以回到任意一帧复核。
 
-以机场无杆牵引车为主场景，验证机器人从收到任务、规划路径到停车的行为。项目还提供差速和阿克曼底盘仿真、ROS 2 / MQTT 消息回归及按车型版本组织的 CI 测试。采用 [MIT](LICENSE) 许可。
+[下载 90 秒演示视频](docs/media/towlab.mp4?raw=true) · [下载离线交互报告](examples/towlab.html?raw=true) · [运行指南](docs/workbench.md) · [规划器](docs/freeplan.md) · [故障复现](docs/exploration.md)
+
+[![停车后重规划。左侧为车组和路径，右侧为当前帧及关键事件，底部为速度曲线](docs/media/towlab.png)](docs/media/towlab.mp4?raw=true)
+
+## 用一分钟复核一次停车
+
+下载上方 HTML 报告后用浏览器打开，无需安装依赖。点击右侧的“已停稳”和下一条“生成第 2 条路径”，检查两帧速度，再点场景标题切换到“采样丢失”。要修改参数和重跑，下载仓库后在根目录启动工作台。需要 Python 3.10+，无需 ROS 2、Docker 或外部服务。
+
+```sh
+python3 -m workbench
+```
+
+Windows 可双击 `start.cmd`，Linux 和 macOS 可运行 `./start.sh`。启动器会打开本机页面。使用 `python3 -m workbench --check` 可直接复核下表。
+
+| 随附记录 | 要验证的条件 | 本次结果 |
+|---|---|---|
+| 常规牵引 | 以指定位置、航向到达且停稳 | 通过。行驶 187.15 m |
+| 途中加障 | 停稳后切换路线，车组扫掠保持净距 | 通过。16.5 s 检出障碍，18.5 s 停稳，19.5 s 切换，最小净距下界 4.60 m |
+| 道路封闭 | 找不到可行绕行路径时受阻停车 | 通过。行驶 33 m 后停稳，保留阻断事件 |
+| 采样丢失 | 即使终点符合要求，最大采样间隔也不得超过 2 s | **未通过**。合成记录缺 3 帧，间隔达到 4 s |
+
+前三条来自离线运动学仿真。最后一条用于检验工具能否发现损坏的记录。完整的测试批次要求它准确触发“采样连续”失败。
+
+## 从故障到回归用例
+
+一次种子为 42 的扰动试验暴露了制动末段的问题。车速已降到约 0.04 m/s，仿真仍推进近半米，两帧间隔达到 **25.17 秒**。缩小用例后，按剩余制动距离截短最后一步，同一用例的最大间隔降至 **1.00 秒**，验收上限仍为 2 秒。[复现过程](docs/exploration.md) · [对应测试](tests/test_freeplan.py)
+
+```mermaid
+flowchart TD
+  A["场景参数与验收条件"] --> B["离线牵引仿真"]
+  C["参数扰动与反例简化"] --> B
+  B --> D["按采样帧复算断言"]
+  E["只读遥测或合成记录"] --> D
+  D --> F["轨迹回放与历史对比"]
+  D --> G["JSON、JUnit 与离线报告"]
+  D -->|保留相同失败组合| C
+```
+
+- **设计场景**　输入起终点位置与航向，添加静态障碍和途中出现的障碍。规划器检查车身、机翼等七部分的扫掠范围，尝试在停车后绕行。[模型与搜索限制](docs/freeplan.md)
+- **查找问题**　批量改变姿态、间距和障碍时机，保存首个反例，尝试移除无关条件。默认使用规则诊断，可选本机模型提出复测建议。[操作示例](docs/exploration.md)
+- **持续验证**　`python3 -m workbench.regress` 生成逐场景 JSON、JUnit 和可离线查看的 HTML。安装 Node.js 24 后加 `--messages`，可一并校验四个本地消息会话。[接入自定义清单与单向遥测](docs/workbench.md)
+
+自定义位姿规划目前只覆盖前进牵引与途中新增的静止障碍，搜索有预算上限。它和下方 Gazebo / Nav2 闭环使用不同入口。仿真结果不能证明实车制动、感知或安全性能。工作台不发设备控制命令。
+
+## ROS 2、Gazebo 与消息回归
+
+仓库还提供机场牵引与推出、差速和阿克曼底盘、ROS 2 / MQTT 消息回归及按车型版本组织的 CI 测试。项目标识为 `robot-simulation-regression`，沿用 [robot_auto_test](https://github.com/xingyuejiancheng/robot_auto_test) 仓库和 [MIT](LICENSE) 许可。
 
 | 想验证什么 | 从哪里开始 | 主要证据 |
 |---|---|---|

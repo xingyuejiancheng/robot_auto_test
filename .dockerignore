@@ -2,3 +2,5 @@ results/
 fleet-results/
 .git/
 __pycache__/
+examples/towlab.html
+docs/media/

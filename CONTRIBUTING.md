@@ -10,6 +10,14 @@ docker compose config --quiet
 
 提交前按 README 验证正常场景和失败场景。新增协议应包含请求关联、丢包、重复和异常退出测试。修改报告结构时更新 examples/demo 快照和损坏报告用例。
 
+## TowLab 工作台
+
+运行 `python3 -m workbench.regress --messages` 后，核对 `summary.json`、`junit.xml` 和 `index.html`。最后一个丢帧案例应在页面中保持红色，预期失败清单只包含“采样连续”。新增实测适配器时，用合成样本覆盖缺帧、时间倒序和来源标注，不要提交设备日志。
+
+浏览器交互改动可运行 `python3 tests/browser_smoke.py`。它使用临时数据库和随机本机端口，自动检查障碍显隐、播放、丢帧、对比、批量复测、导入和离线导出。加 `--no-browser` 可由测试环境自行打开输出的本机地址。请保持页面在前台直到显示自检结果。
+
+当规划器、验收逻辑或页面变化时，用 `python3 -m workbench --export results/new-example.html` 生成新快照，在浏览器中复核，再更新 `examples/towlab.html`。不要用日常历史导出的文件更新公开示例。
+
 ## 边界
 
 run.mjs 和 fleet.mjs 负责选择目标、计划和资产。src/engine.mjs 管理进程与断言，src/report.mjs 生成 HTML 和 JUnit。transport.py 按模式连接模拟器或外部系统。simulators/robot.py 维护独立设备行为，禁止读取测试期望。
