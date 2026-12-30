@@ -158,6 +158,7 @@ footer {padding:14px 0 22px;color:var(--muted);font-size:11.5px;gap:8px}
 .scroll {overflow:auto}
 table {border-collapse:collapse;text-align:left;width:100%;font-size:13px}
 th,td {padding:11px 18px;white-space:nowrap;border-bottom:1px solid #e6edf2;max-width:38ch;text-overflow:ellipsis;overflow:hidden}
+#comparison td {white-space:normal;overflow-wrap:anywhere}
 th {background:#f7fafc;color:var(--muted);font-size:12px;font-weight:500}
 td button,a {color:var(--blue);font-weight:600}
 tr:last-child td {border:none}

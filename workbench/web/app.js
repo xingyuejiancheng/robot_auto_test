@@ -167,11 +167,15 @@
     geometry.activation=changes.map((_,i)=>run.events.find(e=>e.kind==='change'&&e.index===i)?.t??Infinity);
     moveMap();
   }
+  function missingSample() {
+    const a=frames[index], b=frames[index+1];
+    return a && b && currentTime>a.t && b.t-a.t>2;
+  }
   function moveMap() {
     if (!geometry) return;
     const {s,X,Y,travel,length,activation}=geometry;
     const f=frames[index];
-    $('moving').style.display=f?'':'none';
+    $('moving').style.display=f&&!missingSample()?'':'none';
     for (let i=0;i<activation.length;i++)
       $('change'+i).style.display=currentTime>=activation[i]?'':'none';
     $('dynamicKey').hidden=!activation.some(t=>currentTime>=t);
@@ -257,7 +261,7 @@
     if (!chartPos) return;
     const {x,y,values}=chartPos;
     $('cursor').setAttribute('transform',`translate(${x(currentTime)} 0)`);
-    $('dot').style.display=Number.isFinite(values[index])?'':'none';
+    $('dot').style.display=Number.isFinite(values[index])&&!missingSample()?'':'none';
     $('dot').setAttribute('cx',x(currentTime));
     $('dot').setAttribute('cy',y(values[index]??0));
   }
@@ -278,12 +282,12 @@
       else hi=mid;
     }
     index=lo-1;
-    const f=frames[index];
+    const f=missingSample()?null:frames[index];
     $('scrub').value=currentTime;
     $('scrub').style.setProperty('--prog',percent(currentTime)+'%');
     $('current').textContent=clock(currentTime);
     $('coords').textContent=f?`X ${number(f.x,1)}   Y ${number(f.y,1)} m`:'无采样';
-    $('frameId').textContent=`${index+1} / ${frames.length}`;
+    $('frameId').textContent=missingSample()?'采样中断':`${index+1} / ${frames.length}`;
     for (const key of ['speed','clearance','yaw','joint']) {
       const value=f && (key==='joint'?joint(f):f[key]);
       $(key).textContent=number(value,['yaw','joint'].includes(key)?1:2);
@@ -405,9 +409,11 @@
     const different=JSON.stringify(a.config)!==JSON.stringify(b.config)||a.source!==b.source||a.expected!==b.expected;
     $('mismatch').textContent=different?'场景、来源或预期存在差异。数值可用于排查，不能归因于版本变化。':
       '场景配置、来源类型和预期一致。差值按对比记录减去基准记录计算。';
+    const failed=r=>esc(r.checks.filter(c=>!c.passed).map(c=>c.name).join('、')||'无');
     const rows=[
       ['版本',esc(a.version),esc(b.version)],['数据来源',sources[a.source],sources[b.source]],
-      ['验收',status(a.passed),status(b.passed)],['终态',outcome[a.outcome],outcome[b.outcome]],
+      ['验收',status(a.passed),status(b.passed)],['未通过的断言',failed(a),failed(b)],
+      ['预期终态',outcome[a.expected],outcome[b.expected]],['实际终态',outcome[a.outcome],outcome[b.outcome]],
       ['采样帧',a.frames.length,b.frames.length],
       ...Object.entries({distance:'里程 / m',duration:'时长 / s',minClearance:'最小间距 / m',replans:'重规划次数'})
         .map(([k,title])=>[title,a.metrics[k],b.metrics[k]])
