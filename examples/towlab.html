@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:,">
+  <title>TOWLAB · 机器人回归测试</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>:root {
+  --paper:#f3f6fa; --ink:#122e47; --muted:#596f81; --line:#dae3eb;
+  --accent:#087e74; --aqua:#09a393; --pale:#e4f6f2;
+  --red:#b94828; --orange:#e78031; --blue:#2367aa;
+  --mono: "SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;
+  color:var(--ink); background:var(--paper); font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+body,h1,h2,p,dl,dd {margin:0}
+[hidden],body:not(.offline) .local,body.offline .live {display:none!important}
+button,input,textarea,select {font:inherit;color:inherit;min-width:0}
+button,a,select,input[type=range] {cursor:pointer}
+button {border:none;padding:0;background:none}
+button,a {transition:background .15s,color .15s,border-color .15s}
+button:hover,a:hover {color:var(--accent)}
+button:disabled {cursor:default;opacity:.45}
+:focus-visible,.switch:focus-within {outline:3px solid #079c8b75;outline-offset:3px}
+select,input,textarea {background:white;border:1px solid #cbd7e0;border-radius:7px;padding:8px 10px}
+input:not([type=range]):focus,select:focus,textarea:focus {border-color:var(--accent)}
+.icon {width:17px;height:17px;flex:none;display:block;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wrap {width:min(100% - clamp(36px,5.6vw,96px),1620px);margin:auto}
+header {background:white;border-bottom:1px solid var(--line)}
+.navbar,.brand,nav,.tools,.btn,.top,.actions,.headline,.switch,.kicker,.mode,.status,.controls,.mapTag,.legend,.legend span,.chartHead,.curves,.cardTitle,.tabs,footer,.modalTitle,.modalFoot,.event,.check,.outcomeText {display:flex;align-items:center}
+.navbar {gap:clamp(22px,3.8vw,68px);height:66px}
+.brand,.tools,nav,.btn,.time,.kicker,.status,.mapTag,.legend,.curves {white-space:nowrap}
+.brand {gap:9px}
+.brand b {font:800 19px/1 Arial,Helvetica,sans-serif;letter-spacing:.4px}
+.brand>span {border-left:1px solid var(--line);padding-left:13px;margin-left:5px;color:var(--muted);font-size:13px}
+nav {height:100%;gap:28px;color:var(--muted);font-weight:500}
+nav button {height:100%;position:relative}
+nav button[aria-current] {color:var(--accent);font-weight:650}
+nav button[aria-current]::after {content:"";position:absolute;height:3px;inset:auto 0 0;background:var(--aqua);border-radius:4px 4px 0 0}
+.tools {margin-left:auto;gap:10px}
+.btn {gap:7px;text-decoration:none;justify-content:center;color:var(--ink);font-size:13px;font-weight:550;line-height:1.25;border:1px solid #cedae4;background:white;border-radius:8px;min-height:37px;padding:9px 14px;box-shadow:0 1px 2px #1b355706}
+.tools .btn {padding:8px 11px;min-height:34px}
+.btn:hover:not(:disabled) {border-color:#9bccc6;background:#f4fbfa;color:var(--accent)}
+.btn.primary {background:var(--accent);border-color:var(--accent);color:white}
+.btn.primary:hover:not(:disabled) {background:#086b64;color:white}
+.mode {gap:7px;font-size:12px;color:var(--muted);margin-right:10px}
+.mode::before,.markerDot {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--aqua);box-shadow:0 0 0 3px #15b8a519}
+.offline .mode::before {background:var(--blue);box-shadow:0 0 0 3px #2367aa19}
+.top {justify-content:space-between;padding:clamp(16px,2.6vh,32px) 0;gap:16px}
+.identity {min-width:0}
+.kicker {gap:12px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.kicker :nth-child(2) {font:12px var(--mono);max-width:21ch;overflow:hidden;text-overflow:ellipsis}
+.kicker :not(:first-child) {border-left:1px solid #cbd7e0;padding-left:12px;line-height:14px}
+#source {color:var(--blue);font-weight:600}
+.headline {gap:13px}
+.switch {position:relative;gap:9px;min-width:0;border-radius:4px}
+.switch select {position:absolute;inset:0;opacity:0;width:100%;font-size:14px}
+.switch .icon {width:20px;height:20px}
+.switch:hover {color:var(--accent)}
+h1 {font-size:25px;letter-spacing:-.4px;line-height:1.4;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h2,.chartHead b {font-size:15px;font-weight:650}
+.status {display:inline-flex;gap:5px;font-size:12px;font-weight:600;color:var(--accent);padding:3px 9px;background:var(--pale);border:1px solid #b8e6dc;border-radius:20px}
+.status.fail {color:var(--red);background:#fff1eb;border-color:#f2d1c3}
+.status .icon {width:14px;height:14px;stroke-width:2.5}
+.actions {gap:10px}
+.workspace {display:grid;grid-template-columns:minmax(0,1fr) clamp(319px,25vw,398px);gap:18px}
+.card {border:1px solid var(--line);background:white;border-radius:14px;box-shadow:0 2px 5px #1a385008;overflow:hidden;min-width:0}
+.stage {display:flex;flex-direction:column}
+.scene {position:relative;min-height:max(336px,27vw);max-height:660px;height:calc(100vh - 430px);flex:1 0 auto;background:#e0e9ef;isolation:isolate;overflow:hidden}
+#map {width:100%;height:100%;position:absolute;inset:0;touch-action:none;user-select:none;cursor:grab}
+#map:active {cursor:grabbing}
+#map text {font-family:var(--mono)}
+.mapTag,.mapTools,.legend {position:absolute;background:#ffffffed;box-shadow:0 2px 4px #143b570b;border:1px solid #c6d5dfc4;border-radius:8px;font-size:12px}
+.mapTag {left:16px;top:16px;gap:10px;line-height:18px;padding:7px 11px 7px 13px;pointer-events:none}
+.mapTag b {font-weight:600}
+.separator {width:1px;height:14px;background:var(--line)}
+#coords {font:12px var(--mono);color:#435e72}
+.mapTools {right:16px;top:16px;overflow:hidden}
+.mapTools button {display:grid;place-items:center;width:32px;height:32px}
+.mapTools button:hover {background:var(--pale)}
+.mapTools button+button {border-top:1px solid var(--line)}
+.legend {bottom:15px;left:16px;gap:15px;font-size:11.5px;line-height:16px;padding:7px 10px;color:#3b5267;pointer-events:none}
+.legend span {gap:6px}
+.legend i {width:12px;height:11px;border-radius:2px}
+.legend .trail,.legend .ahead {width:18px;height:0;border-top:3px solid #009888}
+.legend .ahead {border-top:2px dashed #406686}
+.legend .fixed {background:repeating-linear-gradient(135deg,#98aabb,#98aabb 2px,#d5e0e8 2px,#d5e0e8 4px);border:1px solid #657d91}
+.legend .change {background:repeating-linear-gradient(135deg,#ec8d38,#ec8d38 2px,#ffddaa 2px,#ffddaa 4px);border:1px solid #bd6723}
+#scale {position:absolute;right:18px;bottom:18px;line-height:20px;font:600 11px var(--mono);color:#3d576b;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px white}
+#scale::after {content:"";display:block;height:5px;border:solid;border-width:0 1.5px 1.5px;margin-top:2px}
+.controls {padding:13px 18px;gap:11px;border-block:1px solid var(--line)}
+.controls button {display:grid;place-items:center;width:25px;height:30px;flex:none;border-radius:7px}
+.controls button:hover {background:var(--paper)}
+.controls .icon {height:18px;width:18px}
+#play {width:36px;height:36px;border-radius:50%;background:var(--ink);color:white}
+#play:hover {background:var(--accent)}
+#play .icon {fill:currentColor}
+.time {color:var(--muted);font:12px var(--mono)}
+.time b {color:var(--ink)}
+.timeline {position:relative;flex:1;display:grid;align-items:center;margin:0 10px}
+#ticks {position:absolute;inset:0 7px;pointer-events:none}
+#ticks i {position:absolute;height:7px;width:2px;background:#e28934;top:1px;border-radius:3px}
+#scrub {padding:0;margin:0;-webkit-appearance:none;appearance:none;background:transparent;display:block;width:100%;height:32px;border:none}
+#scrub::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--aqua) var(--prog),#d9e5ec var(--prog));border-radius:5px;height:5px}
+#scrub::-webkit-slider-thumb {-webkit-appearance:none;appearance:none;margin-top:-5px;width:15px;height:15px;background:white;border:3px solid var(--accent);border-radius:50%;box-shadow:0 1px 3px #0a565825}
+#scrub::-moz-range-track {background:#d9e5ec;height:5px;border-radius:5px}
+#scrub::-moz-range-progress {background:var(--aqua);height:5px}
+#scrub::-moz-range-thumb {background:white;border:3px solid var(--accent);border-radius:50%}
+#rate {padding:4px 6px;font-size:12px;font-weight:600}
+.chart {background:white;padding:14px 20px 10px}
+.chartHead,.cardTitle,footer,.modalTitle,.modalFoot {justify-content:space-between}
+.curves {background:var(--paper);padding:3px;border-radius:7px;gap:2px}
+.curves button {padding:4px 10px;font-size:12px;color:var(--muted);border-radius:5px}
+.curves button[aria-pressed=true] {background:white;box-shadow:0 1px 3px #14395421;color:var(--accent);font-weight:650}
+.curves span {font:11px var(--mono)}
+#plot {margin-top:6px;height:clamp(95px,12.3vh,155px);position:relative}
+#plot svg {display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
+#plot text {font:11px var(--mono)}
+aside {display:flex;flex-direction:column;gap:16px;min-width:0}
+.cardTitle {padding:15px 19px;border-bottom:1px solid var(--line)}
+.cardTitle span {font:12px var(--mono);color:var(--muted)}
+.meters,.summary {display:grid;grid-template-columns:1fr 1fr;padding:15px 19px;gap:12px 22px}
+.meters>div {font-size:12px;color:var(--muted)}
+.meters small {display:block;font-size:12px;margin-bottom:4px}
+.meters strong {font:600 22px var(--mono);letter-spacing:-.6px;color:var(--ink)}
+#speed {color:var(--accent)}
+#clearance.danger {color:var(--red)}
+.summary {grid-template-columns:1fr 1fr .8fr;gap:4px;border-top:1px solid #e6ebef;background:#f8fafc}
+.summary div+div {border-left:1px solid var(--line);padding-left:15px}
+dt {font-size:12px;color:var(--muted)}
+dd {margin-top:4px;font-size:13px;font-weight:650;white-space:nowrap}
+.evidence {display:flex;flex-direction:column;flex:auto;min-height:270px}
+.tabs {gap:22px;border-bottom:1px solid var(--line);padding:0 18px}
+.tabs button {font-weight:600;color:var(--muted);padding:14px 0 12px;border-bottom:2px solid transparent}
+.tabs span {font:12px var(--mono);margin-left:3px}
+.tabs button[aria-pressed=true] {color:var(--accent);border-color:var(--accent)}
+#events,#checks {flex:1;height:0;min-height:0;overflow:auto;padding:8px;scrollbar-width:thin;scrollbar-color:#c5d5df transparent}
+.event,.check {position:relative;padding:11px;gap:11px;width:100%;text-align:left;align-items:flex-start;font-size:13px;line-height:1.6;border-radius:7px}
+.event time {white-space:nowrap;font:12px/21px var(--mono);color:var(--muted)}
+.event span,.check>span {overflow-wrap:anywhere}
+.event:before {position:absolute;content:"";left:15px;top:0;bottom:0;width:1px;background:var(--line)}
+.event:first-child:before {top:50%}
+.event:last-child:before {bottom:50%}
+.event>i {width:9px;height:9px;border-radius:50%;flex:none;position:relative;top:6px;border:2px solid white;background:#92aabf;outline:1px solid #b7c7d4}
+.event>i.amber {background:var(--orange);outline-color:#edb977}
+.event>i.green {background:var(--aqua);outline-color:#8ad1c6}
+.event[aria-current] {background:#e8f7f4;color:#066e64;font-weight:600}
+.event:hover {background:var(--paper)}
+.check {gap:8px;padding:9px 10px}
+.check .icon {margin-top:2px;color:var(--accent)}
+.check.fail .icon {color:var(--red)}
+.check small {display:block;font-size:12px;color:var(--muted)}
+#outcome {padding:12px 17px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.outcomeText {justify-content:space-between;gap:6px;flex-wrap:wrap}
+.outcomeText b {color:var(--ink);font-weight:600}
+#outcome details {margin-top:6px;max-height:118px;overflow:auto}
+#outcome summary {cursor:pointer;color:var(--blue)}
+footer {padding:14px 0 22px;color:var(--muted);font-size:11.5px;gap:8px}
+.note,#fatal {background:#edf5fb;color:#385c7f;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.75}
+#fatal {margin-top:20px;color:var(--red);background:#fff1e9}
+.comparison,.allRuns {margin-bottom:18px}
+.pair {display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px}
+#mismatch {margin:0 18px 12px}
+.scroll {overflow:auto}
+table {border-collapse:collapse;text-align:left;width:100%;font-size:13px}
+th,td {padding:11px 18px;white-space:nowrap;border-bottom:1px solid #e6edf2;max-width:38ch;text-overflow:ellipsis;overflow:hidden}
+#comparison td {white-space:normal;overflow-wrap:anywhere}
+th {background:#f7fafc;color:var(--muted);font-size:12px;font-weight:500}
+td button,a {color:var(--blue);font-weight:600}
+tr:last-child td {border:none}
+dialog {width:min(620px,95vw);padding:0;background:white;border:none;border-radius:15px;box-shadow:0 25px 90px #18334f40;color:var(--ink);max-height:94vh;max-height:94dvh}
+dialog::backdrop {background:#0f233c65;backdrop-filter:blur(2px)}
+dialog h2 {font-size:17px}
+.modalTitle,.modalFoot {padding:15px 22px;border-bottom:1px solid var(--line);background:white;position:sticky;top:0;z-index:5}
+.modalFoot {border-top:1px solid var(--line);border-bottom:none;bottom:0;gap:10px}
+.modalFoot output {flex:1;color:var(--red);font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto}
+#close {padding:5px}
+#body {display:grid;gap:13px;padding:18px 22px}
+label {display:grid;gap:5px;font-size:12px;color:var(--muted);font-weight:500;min-width:0}
+label select,label input,label textarea {color:var(--ink);width:100%;font-size:14px;font-weight:400}
+fieldset {margin:0;min-width:0;padding:8px 12px 12px;border-radius:8px;border:1px solid var(--line)}
+legend {font-weight:600;padding:0 6px;font-size:13px}
+.fields {display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#body details {font-size:13px}
+#body summary {cursor:pointer;font-weight:600;padding:3px 0}
+#body p {font-size:12px;color:var(--muted)}
+#body textarea {resize:vertical;font:12px/1.6 var(--mono)}
+button.link {font-size:13px;font-weight:600;color:var(--blue)}
+.boxes {display:grid;gap:7px;margin:9px 0}
+.obstacle {display:flex;align-items:end;gap:6px}
+.obstacle button {padding:9px;color:var(--red)}
+.obstacle input {padding:6px}
+@media(min-width:1720px) {.scene{min-height:510px}}
+@media(max-width:1120px) {
+  .brand>span,.tools .mode,#json {display:none}
+  .controls {padding:12px;gap:6px}
+  .workspace {gap:12px;grid-template-columns:minmax(0,1fr) 298px}
+  .meters,.summary {padding:12px 14px}
+  .tabs {padding:0 13px;gap:17px}
+  .summary div+div {padding-left:11px}
+  .legend {gap:9px;font-size:11px}
+  nav {gap:20px}
+}
+@media(max-width:900px) {
+  .workspace {grid-template-columns:100%}
+  aside {display:grid;grid-template-columns:1fr 1.15fr}
+  .scene {min-height:340px;max-height:510px}
+  .navbar {gap:20px}
+  nav {gap:16px}
+  .tools {gap:6px}
+  .tools .btn {padding:7px}
+  .wrap {width:calc(100% - 28px)}
+}
+@media(max-width:720px) {
+  .brand b {font-size:16px}
+  .brand {gap:6px}
+  .brand svg {width:27px;height:27px}
+  .navbar {height:auto;display:grid;grid-template-columns:1fr auto;gap:4px;padding-top:9px}
+  nav {grid-row:2;grid-column:1 / -1;gap:25px;height:42px;font-size:13px}
+  .tools .btn {font-size:12px;gap:4px}
+  .tools .icon {width:14px}
+  .top {align-items:flex-start;flex-direction:column;gap:12px}
+  .identity {width:100%}
+  .kicker {font-size:11px;gap:7px}
+  .kicker :not(:first-child) {padding-left:7px}
+  .kicker :nth-child(2) {max-width:14ch;font-size:11px}
+  .actions {gap:8px}
+  .actions .btn {min-height:33px;padding:6px 9px;font-size:12px;gap:5px}
+  .offline .actions {display:none}
+  #json {display:flex}
+  h1 {font-size:21px}
+  .mapTag {top:10px;left:10px;gap:7px;font-size:11px;padding:5px 10px}
+  .mapTools {right:9px;top:9px}
+  .mapTools button {height:29px;width:29px}
+  .scene {min-height:250px;height:55vw;max-height:400px}
+  .legend {left:9px;bottom:9px;gap:7px;font-size:10px;padding:4px 7px}
+  .legend span {gap:4px}
+  .legend i {width:10px;height:10px}
+  .legend .trail,.legend .ahead {width:12px}
+  #scale {right:10px;bottom:11px;font-size:10px}
+  .controls {flex-wrap:wrap;padding:7px 12px 10px;gap:5px}
+  .timeline {order:-1;flex:1 0 100%;margin:0}
+  #rate {margin-left:auto}
+  .time {margin-left:6px}
+  .chart {padding:11px 12px 6px}
+  .curves button {padding:3px 7px}
+  .curves span {font-size:10px}
+  .chartHead b {font-size:13px}
+  aside {grid-template-columns:100%;gap:12px}
+  .evidence {min-height:320px}
+  #events,#checks {flex:initial;height:auto;max-height:360px}
+  #outcome {margin-top:auto}
+  .pair {grid-template-columns:100%}
+  #body,.modalTitle,.modalFoot {padding:14px}
+  .fields {gap:6px}
+  footer {flex-wrap:wrap;font-size:11px}
+  td,th {padding:9px 12px}
+}
+@media(max-width:410px) {
+  .wrap {width:calc(100% - 20px)}
+  #scale,.tools .icon,.actions .icon {display:none}
+  .chartHead b {font-size:12px}
+  .curves button {padding:3px 5px}
+}
+#parameters {display:grid;gap:12px}.event {position:relative} #events {position:relative}
+/* Embedded Chromium versions that predate flex-gap and inset. */
+@supports not (inset:0) {
+  .switch select,#map {top:0;left:0;bottom:0;right:0;height:100%}
+  nav button[aria-current]::after {left:0;right:0;bottom:0}
+  #ticks {top:0;bottom:0;left:7px;right:7px}
+  .btn svg,.brand svg,.markerDot,.status .icon,.mode::before,.legend i,.event i,.event time,.check svg {margin-right:8px}
+  .mapTag b,.separator,.legend span+span,.switch .icon,.tools a,.actions button+button,.modalFoot button+button,.kicker :not(:first-child) {margin-left:10px}
+  .headline .status,nav button+button,.tabs button+button {margin-left:18px}
+  .controls button+button,.time,.obstacle label+label {margin-left:7px}
+  .markerDot {margin-right:0}
+  @media(min-width:721px) {nav {margin-left:28px}}
+  @media(min-width:901px) {.evidence {margin-top:16px}}
+  @media(max-width:720px) {.actions {margin-top:9px} .headline .status {margin-left:6px} .legend span+span {margin-left:6px} .legend i {margin-right:4px}}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap navbar">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" fill="#103554" rx="9"/>
+        <path d="M5 22 16 5l3 5-8 12Z" fill="#51e0c3"/>
+        <path d="m15 22 6-9 6 9h-5l-1-2-1 2Z" fill="#fff"/>
+      </svg>
+      <b>TOWLAB</b><span>机器人回归测试</span>
+    </div>
+    <nav aria-label="工作区">
+      <button id="replay" aria-current="page">场景回放</button>
+      <button id="history">记录对比</button>
+      <button id="batch" class="live">批量验证</button>
+    </nav>
+    <div class="tools">
+      <span id="mode" class="mode">载入中</span>
+      <button class="btn live" id="record" data-icon="upload">导入记录</button>
+      <a class="btn live" id="offline" data-icon="download" href="/report.html" download="towlab.html">离线报告</a>
+      <button class="btn local" id="save" data-icon="download">导出记录</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="fatal" role="alert" hidden></div>
+  <section id="detail" hidden>
+    <div class="top">
+      <div class="identity">
+        <div class="kicker"><span id="source"></span><span id="version"></span><time id="date"></time></div>
+        <div class="headline">
+          <div class="switch">
+            <h1 id="name"></h1><span data-icon="down"></span>
+            <select id="runs" aria-label="切换运行记录"></select>
+          </div>
+          <span id="verdict"></span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="json" data-icon="file" title="导出本次运行 JSON">导出数据</button>
+        <button class="btn" id="settings" data-icon="sliders">场景参数</button>
+        <button class="btn primary live" id="execute" data-icon="plus">新建运行</button>
+      </div>
+    </div>
+    <div class="workspace">
+      <article class="card stage">
+        <div class="scene" id="scene">
+          <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="飞机和牵引车的轨迹俯视图"></svg>
+          <div class="mapTag">
+            <span class="markerDot"></span><b id="viewTitle">机坪俯视图</b>
+            <span class="separator"></span><span id="coords"></span>
+          </div>
+          <div class="mapTools" aria-label="视图工具">
+            <button data-icon="plus" id="zoomIn" aria-label="放大" title="放大"></button>
+            <button data-icon="minus" id="zoomOut" aria-label="缩小" title="缩小"></button>
+            <button data-icon="fit" id="fit" aria-label="适配视图" title="适配视图"></button>
+          </div>
+          <div class="legend">
+            <span><i class="trail"></i>已行驶</span><span><i class="ahead"></i>后续轨迹</span>
+            <span id="staticKey"><i class="fixed"></i>静态障碍</span><span id="dynamicKey"><i class="change"></i>新增障碍</span>
+          </div>
+          <span id="scale"></span>
+        </div>
+        <div class="controls">
+          <button id="play" aria-label="播放" title="播放 / 暂停（空格）"></button>
+          <button data-icon="prev" id="prev" aria-label="上一帧" title="上一帧（←）"></button>
+          <button data-icon="next" id="next" aria-label="下一帧" title="下一帧（→）"></button>
+          <span class="time"><b id="current"></b> / <span id="duration"></span></span>
+          <div class="timeline">
+            <input type="range" aria-label="回放时间（秒）" min="0" step="any" id="scrub">
+            <div id="ticks"></div>
+          </div>
+          <select id="rate" aria-label="回放速度">
+            <option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option>
+            <option value="4" selected>4×</option><option value="8">8×</option><option value="16">16×</option>
+          </select>
+        </div>
+        <div class="chart">
+          <div class="chartHead">
+            <b>运动曲线</b>
+            <div class="curves">
+              <button data-key="speed" aria-pressed="true">速度 <span>m/s</span></button>
+              <button data-key="clearance" aria-pressed="false">间距 <span>m</span></button>
+              <button data-key="joint" aria-pressed="false">夹角 <span>°</span></button>
+            </div>
+          </div>
+          <div id="plot"><svg role="img" aria-label="按时间绘制的遥测值，点击可跳转"></svg></div>
+        </div>
+      </article>
+      <aside>
+        <section class="card telemetry">
+          <div class="cardTitle"><h2>帧数据</h2><span id="frameId"></span></div>
+          <div class="meters">
+            <div><small>行驶速度</small><strong id="speed"></strong> m/s</div>
+            <div><small>障碍间距</small><strong id="clearance"></strong> m</div>
+            <div><small>牵引车航向</small><strong id="yaw"></strong> °</div>
+            <div><small>车机夹角</small><strong id="joint"></strong> °</div>
+          </div>
+          <dl class="summary">
+            <div><dt>总里程</dt><dd id="distance"></dd></div>
+            <div><dt>最小间距</dt><dd id="minimum"></dd></div>
+            <div><dt>重规划</dt><dd id="replans"></dd></div>
+          </dl>
+        </section>
+        <section class="card evidence">
+          <div class="tabs" role="group" aria-label="验证详情">
+            <button id="tabEvents" aria-pressed="true">关键事件 <span></span></button>
+            <button id="tabChecks" aria-pressed="false">断言结果 <span></span></button>
+          </div>
+          <div id="events"></div><div id="checks" hidden></div>
+          <div id="outcome"></div>
+        </section>
+      </aside>
+    </div>
+  </section>
+  <section id="compare" hidden>
+    <div class="top"><h1>记录对比</h1><button id="back" class="btn" data-icon="back">返回回放</button></div>
+    <section class="card comparison">
+      <div class="pair"><label>基准记录<select id="baseline"></select></label><label>对比记录<select id="candidate"></select></label></div>
+      <p id="mismatch" class="note"></p>
+      <div class="scroll"><table id="comparison"></table></div>
+    </section>
+    <section class="card allRuns">
+      <div class="cardTitle"><h2>近期运行记录</h2><span id="total"></span></div>
+      <div class="scroll"><table id="list"></table></div>
+    </section>
+  </section>
+  <footer><span id="foot"></span><span>俯视示意图 · 以测试数据和断言为准</span></footer>
+</main>
+<dialog id="modal" aria-labelledby="title">
+  <div class="modalTitle"><h2 id="title"></h2><button data-icon="close" aria-label="关闭" id="close"></button></div>
+  <form id="form">
+    <div id="body"></div>
+    <div class="modalFoot">
+      <output id="error" role="alert"></output>
+      <button type="button" id="cancel" class="btn">取消</button>
+      <button id="runNow" class="btn primary" type="submit">运行</button>
+    </div>
+  </form>
+</dialog>
+<script>window.OFFLINE_STATE={"version":"tow-1-d65427c57","presets":{"nominal":{"start":[0,-20,15],"goal":[180,28,-15],"margin":1.5,"obstacles":[{"x":52,"y":-45,"w":18,"h":14},{"x":92,"y":48,"w":24,"h":10},{"x":157,"y":-12,"w":20,"h":14}],"changes":[]},"detour":{"start":[0,0,0],"goal":[196,0,0],"margin":1.5,"obstacles":[{"x":73,"y":49,"w":27,"h":14},{"x":120,"y":-65,"w":28,"h":12}],"changes":[{"at":0.16,"x":110,"y":5,"w":10,"h":10}]},"blocked":{"start":[0,0,0],"goal":[196,0,0],"margin":1.5,"obstacles":[{"x":73,"y":49,"w":27,"h":14},{"x":120,"y":-65,"w":28,"h":12}],"changes":[{"at":0.16,"x":110,"y":0,"w":8,"h":174}]}},"runs":[{"schema":1,"id":"9f19f961bdc34bc795cca8cfbf897bb3","name":"动态避障 · 停车重规划","created":"2026-12-30T23:03:59.112+00:00","source":"simulation","version":"tow-1-d65427c57","config":{"start":[0.0,0.0,0.0],"goal":[196.0,0.0,0.0],"margin":1.5,"obstacles":[{"x":73.0,"y":49.0,"w":27.0,"h":14.0},{"x":120.0,"y":-65.0,"w":28.0,"h":12.0}],"changes":[{"x":110.0,"y":5.0,"w":10.0,"h":10.0,"at":0.16}]},"expected":"arrived","outcome":"arrived","frames":[{"t":0.0,"x":0.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":0.0,"plan":1,"clearance":55.59},{"t":1.0,"x":0.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.0,"plan":1,"clearance":55.09},{"t":1.4142135623730951,"x":1.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.4142135623730951,"plan":1,"clearance":54.59},{"t":1.7320508075688774,"x":1.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.7320508075688774,"plan":1,"clearance":54.09},{"t":2.0,"x":2.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":53.59},{"t":2.25,"x":2.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":53.09},{"t":2.5,"x":3.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":52.59},{"t":2.75,"x":3.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":52.09},{"t":3.0,"x":4.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":51.59},{"t":3.25,"x":4.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":51.09},{"t":3.5,"x":5.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":50.59},{"t":3.75,"x":5.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":50.09},{"t":4.0,"x":6.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":49.59},{"t":4.25,"x":6.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":49.09},{"t":4.5,"x":7.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":48.58999999999999},{"t":4.75,"x":7.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":48.08999999999999},{"t":5.0,"x":8.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":47.59},{"t":5.25,"x":8.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":47.09},{"t":5.5,"x":9.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":46.59},{"t":5.75,"x":9.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":46.09},{"t":6.0,"x":10.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":45.59},{"t":6.25,"x":10.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":45.09},{"t":6.5,"x":11.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":44.59},{"t":6.75,"x":11.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":44.09},{"t":7.0,"x":12.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":43.59},{"t":7.25,"x":12.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":43.09},{"t":7.5,"x":13.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":42.59},{"t":7.75,"x":13.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":42.09},{"t":8.0,"x":14.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":41.59},{"t":8.25,"x":14.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":41.09},{"t":8.5,"x":15.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":40.59},{"t":8.75,"x":15.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":40.44},{"t":9.0,"x":16.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":39.94},{"t":9.25,"x":16.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":39.44},{"t":9.5,"x":17.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.94},{"t":9.75,"x":17.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":10.0,"x":18.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":10.25,"x":18.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":10.5,"x":19.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":10.75,"x":19.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":11.0,"x":20.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":11.25,"x":20.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":11.5,"x":21.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":11.75,"x":21.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":12.0,"x":22.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":12.25,"x":22.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":12.5,"x":23.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":12.75,"x":23.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":13.0,"x":24.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":13.25,"x":24.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":13.5,"x":25.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":13.75,"x":25.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":14.0,"x":26.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":14.25,"x":26.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":14.5,"x":27.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":14.75,"x":27.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":15.0,"x":28.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":15.25,"x":28.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":15.5,"x":29.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":15.75,"x":29.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.44},{"t":16.0,"x":30.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":37.94},{"t":16.25,"x":30.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":37.44},{"t":16.5,"x":31.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":36.94},{"t":16.76794919243112,"x":31.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.7320508075688772,"plan":1,"clearance":36.44},{"t":17.085786437626904,"x":32.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.414213562373095,"plan":1,"clearance":35.94},{"t":17.5,"x":32.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":0.9999999999999998,"plan":1,"clearance":35.44},{"t":18.5,"x":33.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":0.0,"plan":1,"clearance":35.075},{"t":19.5,"x":33.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":0.0,"plan":2,"clearance":35.2},{"t":20.491850358035332,"x":33.491870697367446,"y":-0.003558080042092964,"yaw":-0.8289146513841962,"airYaw":0.09995735501985896,"speed":0.9918503580353332,"plan":2,"clearance":35.048962817769876},{"t":20.902688228178178,"x":33.98363844677539,"y":-0.014231575466396213,"yaw":-1.6578293027683924,"airYaw":0.1663076878126635,"speed":1.4026882281781783,"plan":2,"clearance":35.043024790136506},{"t":21.217935213622578,"x":34.4752003218112,"y":-0.032018252322848065,"yaw":-2.4867439541525886,"airYaw":0.20025031208602315,"speed":1.7179352136225787,"plan":2,"clearance":35.040324853060454},{"t":21.483700716070665,"x":34.966453439151536,"y":-0.05691438788086393,"yaw":-3.3156586055367847,"airYaw":0.20295042211467884,"speed":1.9837007160706661,"plan":2,"clearance":34.69707642662721},{"t":21.730648768359384,"x":35.45729498009566,"y":-0.08891477140849943,"yaw":-4.144573256920981,"airYaw":0.17553859286508725,"speed":2.0,"plan":2,"clearance":34.19016580169692},{"t":21.976590551543087,"x":35.94762221208531,"y":-0.12801270526305053,"yaw":-4.973487908305176,"airYaw":0.11911053995491097,"speed":2.0,"plan":2,"clearance":33.66198469258384},{"t":22.22253233472679,"x":36.43733251020645,"y":-0.1742000062928622,"yaw":-5.802402559689372,"airYaw":0.034727101535998346,"speed":2.0,"plan":2,"clearance":33.11334591153707},{"t":22.468474117910493,"x":36.92632337866862,"y":-0.22746700755005256,"yaw":-6.631317211073568,"airYaw":-0.07658559164445043,"speed":2.0,"plan":2,"clearance":32.56562950089142},{"t":22.714415901094196,"x":37.414492472257116,"y":-0.28780256031379364,"yaw":-7.460231862457763,"airYaw":-0.21383578791007427,"speed":2.0,"plan":2,"clearance":32.033766961492155},{"t":22.9603576842779,"x":37.90173761775376,"y":-0.3551940364237256,"yaw":-8.28914651384196,"airYaw":-0.3760656544408575,"speed":2.0,"plan":2,"clearance":31.491489150957616},{"t":23.2062994674616,"x":38.387956835321624,"y":-0.42962733092301586,"yaw":-9.118061165226155,"airYaw":-0.5623507083749381,"speed":2.0,"plan":2,"clearance":30.94163504712302},{"t":23.452241250645304,"x":38.873048359849285,"y":-0.51108686501051,"yaw":-9.946975816610351,"airYaw":-0.7717991595345378,"speed":2.0,"plan":2,"clearance":30.385291520680322},{"t":23.698183033829007,"x":39.35691066225016,"y":-0.5995555893013566,"yaw":-10.775890467994547,"airYaw":-1.0035511824841148,"speed":2.0,"plan":2,"clearance":29.822792845794062},{"t":23.94412481701271,"x":39.8394424707124,"y":-0.6950149873954232,"yaw":-11.604805119378742,"airYaw":-1.25677813329999,"speed":2.0,"plan":2,"clearance":29.25446205617088},{"t":24.190066600196413,"x":40.32054279189499,"y":-0.7974450797527578,"yaw":-12.433719770762938,"airYaw":-1.530681724352968,"speed":2.0,"plan":2,"clearance":28.68061167555906},{"t":24.436008383380116,"x":40.80011093206551,"y":-0.9068244278752822,"yaw":-13.262634422147134,"airYaw":-1.8244931685586987,"speed":2.0,"plan":2,"clearance":28.10154441239228},{"t":24.68195016656382,"x":41.27804651817524,"y":-1.0231301387938452,"yaw":-14.09154907353133,"airYaw":-2.1374723029147575,"speed":2.0,"plan":2,"clearance":27.517553817669853},{"t":24.927891949747522,"x":41.75424951886709,"y":-1.1463378698596935,"yaw":-14.920463724915527,"airYaw":-2.468906699699249,"speed":2.0,"plan":2,"clearance":26.928924905769374},{"t":25.173833732931225,"x":42.22862026541209,"y":-1.2764218338393607,"yaw":-15.749378376299724,"airYaw":-2.8181107724347267,"speed":2.0,"plan":2,"clearance":26.335934738373197},{"t":25.419775516114928,"x":42.70105947256989,"y":-1.4133548043119035,"yaw":-16.578293027683923,"airYaw":-3.1844248826059403,"speed":2.0,"plan":2,"clearance":25.872957599820385},{"t":25.66571729929863,"x":43.171468259369064,"y":-1.5571081213673605,"yaw":-17.40720767906812,"airYaw":-3.567214452144121,"speed":2.0,"plan":2,"clearance":25.96801344857876},{"t":25.911659082482334,"x":43.63974816980281,"y":-1.7076516976052378,"yaw":-18.236122330452318,"airYaw":-3.9658690858393113,"speed":2.0,"plan":2,"clearance":26.16302339317354},{"t":26.157600865666037,"x":44.10580119343562,"y":-1.864954024431766,"yaw":-19.065036981836514,"airYaw":-4.379801707101754,"speed":2.0,"plan":2,"clearance":26.36047259593667},{"t":26.40354264884974,"x":44.569529785916785,"y":-2.028982178654612,"yaw":-19.893951633220713,"airYaw":-4.808447709851229,"speed":2.0,"plan":2,"clearance":26.559558550566535},{"t":26.649484432033443,"x":45.030836889396326,"y":-2.199701829373666,"yaw":-20.72286628460491,"airYaw":-5.251264128757953,"speed":2.0,"plan":2,"clearance":26.7595059182478},{"t":26.895426215217146,"x":45.489625952839056,"y":-2.3770772451664555,"yaw":-21.551780935989107,"airYaw":-5.707728829580154,"speed":2.0,"plan":2,"clearance":26.959565895363575},{"t":27.145118707855797,"x":45.95409691796693,"y":-2.5605222943599113,"yaw":-21.551780935989107,"airYaw":-6.282127759599912,"speed":2.0,"plan":2,"clearance":27.20206869865493},{"t":27.39481120049445,"x":46.4185678830948,"y":-2.7439673435533676,"yaw":-21.551780935989107,"airYaw":-6.836207838283723,"speed":2.0,"plan":2,"clearance":27.441760863720138},{"t":27.6445036931331,"x":46.883038848222675,"y":-2.927412392746824,"yaw":-21.551780935989107,"airYaw":-7.370635037398227,"speed":2.0,"plan":2,"clearance":27.664065713695813},{"t":27.89419618577175,"x":47.34750981335055,"y":-3.11085744194028,"yaw":-21.551780935989107,"airYaw":-7.88605906079651,"speed":2.0,"plan":2,"clearance":27.870008869161445},{"t":28.143888678410402,"x":47.81198077847842,"y":-3.2943024911337364,"yaw":-21.551780935989107,"airYaw":-8.383113125851807,"speed":2.0,"plan":2,"clearance":28.060564207333655},{"t":28.393581171049053,"x":48.276451743606295,"y":-3.4777475403271927,"yaw":-21.551780935989107,"airYaw":-8.8624138307982,"speed":2.0,"plan":2,"clearance":28.18449523540667},{"t":28.643273663687705,"x":48.74092270873417,"y":-3.661192589520649,"yaw":-21.551780935989107,"airYaw":-9.324561097972596,"speed":2.0,"plan":2,"clearance":28.346790295570337},{"t":28.892966156326356,"x":49.20539367386204,"y":-3.8446376387141052,"yaw":-21.551780935989107,"airYaw":-9.770138183821729,"speed":2.0,"plan":2,"clearance":28.49636334448736},{"t":29.142658648965007,"x":49.669864638989914,"y":-4.0280826879075615,"yaw":-21.551780935989107,"airYaw":-10.199711747357036,"speed":2.0,"plan":2,"clearance":28.633996688570612},{"t":29.39235114160366,"x":50.13433560411779,"y":-4.211527737101018,"yaw":-21.551780935989107,"airYaw":-10.613831969507542,"speed":2.0,"plan":2,"clearance":28.7604302582885},{"t":29.64204363424231,"x":50.59880656924566,"y":-4.394972786294474,"yaw":-21.551780935989107,"airYaw":-11.013032716536221,"speed":2.0,"plan":2,"clearance":28.8763634735693},{"t":29.89173612688096,"x":51.06327753437353,"y":-4.57841783548793,"yaw":-21.551780935989107,"airYaw":-11.397831741349233,"speed":2.0,"plan":2,"clearance":28.98245708425303},{"t":30.141428619519612,"x":51.527748499501406,"y":-4.761862884681387,"yaw":-21.551780935989107,"airYaw":-11.76873091714126,"speed":2.0,"plan":2,"clearance":29.07933497627016},{"t":30.391121112158263,"x":51.99221946462928,"y":-4.945307933874843,"yaw":-21.551780935989107,"airYaw":-12.126216498385745,"speed":2.0,"plan":2,"clearance":29.167585936051825},{"t":30.640813604796914,"x":52.45669042975715,"y":-5.128752983068299,"yaw":-21.551780935989107,"airYaw":-12.470759404698125,"speed":2.0,"plan":2,"clearance":29.24776536725965},{"t":30.890506097435566,"x":52.921161394885026,"y":-5.3121980322617555,"yaw":-21.551780935989107,"airYaw":-12.802815523575699,"speed":2.0,"plan":2,"clearance":29.320396955290615},{"t":31.140198590074217,"x":53.3856323600129,"y":-5.495643081455212,"yaw":-21.551780935989107,"airYaw":-13.122826028451982,"speed":2.0,"plan":2,"clearance":29.385974276186595},{"t":31.389891082712868,"x":53.85010332514077,"y":-5.679088130648668,"yaw":-21.551780935989107,"airYaw":-13.431217708898865,"speed":2.0,"plan":2,"clearance":29.444962347580827},{"t":31.63958357535152,"x":54.314574290268645,"y":-5.862533179842124,"yaw":-21.551780935989107,"airYaw":-13.728403310169307,"speed":2.0,"plan":2,"clearance":29.497799120165368},{"t":31.88927606799017,"x":54.77904525539652,"y":-6.045978229035581,"yaw":-21.551780935989107,"airYaw":-14.014781879599104,"speed":2.0,"plan":2,"clearance":29.544896908881405},{"t":32.13896856062882,"x":55.24351622052439,"y":-6.229423278229037,"yaw":-21.551780935989107,"airYaw":-14.29073911768109,"speed":2.0,"plan":2,"clearance":29.586643763635617},{"t":32.38866105326747,"x":55.707987185652264,"y":-6.412868327422493,"yaw":-21.551780935989107,"airYaw":-14.556647731891353,"speed":2.0,"plan":2,"clearance":29.62340477984503},{"t":32.63835354590612,"x":56.17245815078014,"y":-6.596313376615949,"yaw":-21.551780935989107,"airYaw":-14.81286779158689,"speed":2.0,"plan":2,"clearance":29.6555233495226},{"t":32.88804603854477,"x":56.63692911590801,"y":-6.779758425809406,"yaw":-21.551780935989107,"airYaw":-15.059747082510054,"speed":2.0,"plan":2,"clearance":29.683322353949446},{"t":33.13773853118342,"x":57.101400081035884,"y":-6.963203475002862,"yaw":-21.551780935989107,"airYaw":-15.297621459628777,"speed":2.0,"plan":2,"clearance":29.707105299245896},{"t":33.387431023822074,"x":57.56587104616376,"y":-7.146648524196318,"yaw":-21.551780935989107,"airYaw":-15.526815197215349,"speed":2.0,"plan":2,"clearance":29.727157396363268},{"t":33.637123516460726,"x":58.03034201129163,"y":-7.3300935733897745,"yaw":-21.551780935989107,"airYaw":-15.747641335221893,"speed":2.0,"plan":2,"clearance":29.743746587178595},{"t":33.88681600909938,"x":58.4948129764195,"y":-7.513538622583231,"yaw":-21.551780935989107,"airYaw":-15.960402021149434,"speed":2.0,"plan":2,"clearance":29.75712451849351},{"t":34.13650850173803,"x":58.959283941547376,"y":-7.696983671776687,"yaw":-21.551780935989107,"airYaw":-16.16538884673121,"speed":2.0,"plan":2,"clearance":29.767527465821637},{"t":34.38620099437668,"x":59.42375490667525,"y":-7.880428720970143,"yaw":-21.551780935989107,"airYaw":-16.362883178860972,"speed":2.0,"plan":2,"clearance":29.77517720890265},{"t":34.63589348701533,"x":59.88822587180312,"y":-8.0638737701636,"yaw":-21.551780935989107,"airYaw":-16.553156484294693,"speed":2.0,"plan":2,"clearance":29.78028186090974},{"t":34.88558597965398,"x":60.352696836930996,"y":-8.247318819357055,"yaw":-21.551780935989107,"airYaw":-16.73647064774096,"speed":2.0,"plan":2,"clearance":29.78303665332458},{"t":35.13527847229263,"x":60.81716780205887,"y":-8.43076386855051,"yaw":-21.551780935989107,"airYaw":-16.913078283031705,"speed":2.0,"plan":2,"clearance":29.782664024234933},{"t":35.384970964931284,"x":61.28163876718674,"y":-8.614208917743966,"yaw":-21.551780935989107,"airYaw":-17.08322303713278,"speed":2.0,"plan":2,"clearance":29.780338480493775},{"t":35.634663457569935,"x":61.746109732314615,"y":-8.797653966937421,"yaw":-21.551780935989107,"airYaw":-17.247139886813287,"speed":2.0,"plan":2,"clearance":29.776254654731282},{"t":35.88435595020859,"x":62.21058069744249,"y":-8.981099016130877,"yaw":-21.551780935989107,"airYaw":-17.405055427844932,"speed":2.0,"plan":2,"clearance":29.770558454772026},{"t":36.13404844284724,"x":62.67505166257036,"y":-9.164544065324332,"yaw":-21.551780935989107,"airYaw":-17.557188156648348,"speed":2.0,"plan":2,"clearance":29.763386516797965},{"t":36.38374093548589,"x":63.139522627698234,"y":-9.347989114517787,"yaw":-21.551780935989107,"airYaw":-17.703748744343322,"speed":2.0,"plan":2,"clearance":29.75486674842526},{"t":36.63343342812454,"x":63.60399359282611,"y":-9.531434163711243,"yaw":-21.551780935989107,"airYaw":-17.844940303194658,"speed":2.0,"plan":2,"clearance":29.745118841218922},{"t":36.88312592076319,"x":64.06846455795399,"y":-9.714879212904698,"yaw":-21.551780935989107,"airYaw":-17.98095864547529,"speed":2.0,"plan":2,"clearance":29.734254754246916},{"t":37.13281841340184,"x":64.53293552308186,"y":-9.898324262098154,"yaw":-21.551780935989107,"airYaw":-18.111992534794474,"speed":2.0,"plan":2,"clearance":29.72237917021059},{"t":37.382510906040494,"x":64.99740648820973,"y":-10.081769311291609,"yaw":-21.551780935989107,"airYaw":-18.238223929960885,"speed":2.0,"plan":2,"clearance":29.70958992562241},{"t":37.632203398679145,"x":65.4618774533376,"y":-10.265214360485064,"yaw":-21.551780935989107,"airYaw":-18.359828221469567,"speed":2.0,"plan":2,"clearance":29.695978416437573},{"t":37.8818958913178,"x":65.92634841846548,"y":-10.44865940967852,"yaw":-21.551780935989107,"airYaw":-18.47697446071769,"speed":2.0,"plan":2,"clearance":29.681629980480757},{"t":38.13158838395645,"x":66.39081938359335,"y":-10.632104458871975,"yaw":-21.551780935989107,"airYaw":-18.589825582067547,"speed":2.0,"plan":2,"clearance":29.666624257946047},{"t":38.3812808765951,"x":66.85529034872123,"y":-10.81554950806543,"yaw":-21.551780935989107,"airYaw":-18.698538617886406,"speed":2.0,"plan":2,"clearance":29.65103553118598},{"t":38.63097336923375,"x":67.3197613138491,"y":-10.998994557258886,"yaw":-21.551780935989107,"airYaw":-18.80326490670197,"speed":2.0,"plan":2,"clearance":29.634933044944955},{"t":38.8806658618724,"x":67.78423227897697,"y":-11.182439606452341,"yaw":-21.551780935989107,"airYaw":-18.904150294619697,"speed":2.0,"plan":2,"clearance":29.618381308133692},{"t":39.13035835451105,"x":68.24870324410485,"y":-11.365884655645797,"yaw":-21.551780935989107,"airYaw":-19.001335330153868,"speed":2.0,"plan":2,"clearance":29.601440378184805},{"t":39.380050847149704,"x":68.71317420923272,"y":-11.549329704839252,"yaw":-21.551780935989107,"airYaw":-19.094955452628916,"speed":2.0,"plan":2,"clearance":29.648883233455145},{"t":39.629743339788355,"x":69.17764517436059,"y":-11.732774754032707,"yaw":-21.551780935989107,"airYaw":-19.18514117431058,"speed":2.0,"plan":2,"clearance":29.813196307726983},{"t":39.879435832427006,"x":69.64211613948846,"y":-11.916219803226163,"yaw":-21.551780935989107,"airYaw":-19.272018256428833,"speed":2.0,"plan":2,"clearance":29.978268384716152},{"t":40.12912832506566,"x":70.10658710461634,"y":-12.099664852419618,"yaw":-21.551780935989107,"airYaw":-19.35570787925556,"speed":2.0,"plan":2,"clearance":30.14406759216178},{"t":40.37882081770431,"x":70.57105806974421,"y":-12.283109901613074,"yaw":-21.551780935989107,"airYaw":-19.436326806400597,"speed":2.0,"plan":2,"clearance":30.031690430770215},{"t":40.62851331034296,"x":71.03552903487208,"y":-12.466554950806529,"yaw":-21.551780935989107,"airYaw":-19.513987543489403,"speed":2.0,"plan":2,"clearance":29.56617053155324},{"t":40.87820580298161,"x":71.49999999999996,"y":-12.649999999999984,"yaw":-21.551780935989107,"airYaw":-19.58879849138488,"speed":2.0,"plan":2,"clearance":29.100699597395316},{"t":41.12789829562026,"x":71.96447096512783,"y":-12.83344504919344,"yaw":-21.551780935989107,"airYaw":-19.66086409411442,"speed":2.0,"plan":2,"clearance":28.6352750802368},{"t":41.377590788258914,"x":72.4289419302557,"y":-13.016890098386895,"yaw":-21.551780935989107,"airYaw":-19.730284981661597,"speed":2.0,"plan":2,"clearance":28.16989457927348},{"t":41.627283280897565,"x":72.89341289538358,"y":-13.20033514758035,"yaw":-21.551780935989107,"airYaw":-19.797158107779634,"speed":2.0,"plan":2,"clearance":27.704555831725795},{"t":41.876975773536216,"x":73.35788386051145,"y":-13.383780196773806,"yaw":-21.551780935989107,"airYaw":-19.861576882981435,"speed":2.0,"plan":2,"clearance":27.239256704216565},{"t":42.12666826617487,"x":73.82235482563932,"y":-13.567225245967261,"yaw":-21.551780935989107,"airYaw":-19.923631302858208,"speed":2.0,"plan":2,"clearance":26.773995184716604},{"t":42.37636075881352,"x":74.2868257907672,"y":-13.750670295160717,"yaw":-21.551780935989107,"airYaw":-19.983408071875747,"speed":2.0,"plan":2,"clearance":26.308769375019615},{"t":42.62605325145217,"x":74.75129675589507,"y":-13.934115344354172,"yaw":-21.551780935989107,"airYaw":-20.040990722794387,"speed":2.0,"plan":2,"clearance":25.84357748371081},{"t":42.87574574409082,"x":75.21576772102294,"y":-14.117560393547627,"yaw":-21.551780935989107,"airYaw":-20.096459731855372,"speed":2.0,"plan":2,"clearance":25.378417819595875},{"t":43.12543823672947,"x":75.68023868615082,"y":-14.301005442741083,"yaw":-21.551780935989107,"airYaw":-20.149892629873055,"speed":2.0,"plan":2,"clearance":24.913288785559256},{"t":43.375130729368124,"x":76.14470965127869,"y":-14.484450491934538,"yaw":-21.551780935989107,"airYaw":-20.201364109368882,"speed":2.0,"plan":2,"clearance":24.448188872822843},{"t":43.624823222006775,"x":76.60918061640656,"y":-14.667895541127994,"yaw":-21.551780935989107,"airYaw":-20.250946127879764,"speed":2.0,"plan":2,"clearance":23.983116655578023},{"t":43.874515714645426,"x":77.07365158153443,"y":-14.851340590321449,"yaw":-21.551780935989107,"airYaw":-20.298708007569733,"speed":2.0,"plan":2,"clearance":23.518070785965982},{"t":44.12420820728408,"x":77.53812254666231,"y":-15.034785639514904,"yaw":-21.551780935989107,"airYaw":-20.34471653127041,"speed":2.0,"plan":2,"clearance":23.053049989382828},{"t":44.37390069992273,"x":78.00259351179018,"y":-15.21823068870836,"yaw":-21.551780935989107,"airYaw":-20.389036035072294,"speed":2.0,"plan":2,"clearance":22.58805306008772},{"t":44.62359319256138,"x":78.46706447691805,"y":-15.401675737901815,"yaw":-21.551780935989107,"airYaw":-20.431728497585237,"speed":2.0,"plan":2,"clearance":22.123078857093542},{"t":44.87328568520003,"x":78.93153544204593,"y":-15.58512078709527,"yaw":-21.551780935989107,"airYaw":-20.47285362598316,"speed":2.0,"plan":2,"clearance":21.658126300321335},{"t":45.12297817783868,"x":79.3960064071738,"y":-15.768565836288726,"yaw":-21.551780935989107,"airYaw":-20.512468938944465,"speed":2.0,"plan":2,"clearance":21.193194367000686},{"t":45.37267067047733,"x":79.86047737230167,"y":-15.952010885482181,"yaw":-21.551780935989107,"airYaw":-20.550629846596348,"speed":2.0,"plan":2,"clearance":20.728282088299654},{"t":45.622363163115985,"x":80.32494833742955,"y":-16.135455934675637,"yaw":-21.551780935989107,"airYaw":-20.587389727567725,"speed":2.0,"plan":2,"clearance":20.607900002267694},{"t":45.872055655754636,"x":80.78941930255742,"y":-16.318900983869092,"yaw":-21.551780935989107,"airYaw":-20.62280000325229,"speed":2.0,"plan":2,"clearance":20.62879423202249},{"t":46.12174814839329,"x":81.25389026768529,"y":-16.502346033062548,"yaw":-21.551780935989107,"airYaw":-20.65691020937997,"speed":2.0,"plan":2,"clearance":20.64860651158025},{"t":46.37144064103194,"x":81.71836123281317,"y":-16.685791082256003,"yaw":-21.551780935989107,"airYaw":-20.68976806499181,"speed":2.0,"plan":2,"clearance":20.667388426462722},{"t":46.62113313367059,"x":82.18283219794104,"y":-16.86923613144946,"yaw":-21.551780935989107,"airYaw":-20.7214195389104,"speed":2.0,"plan":2,"clearance":20.685189212137516},{"t":46.87082562630924,"x":82.64730316306891,"y":-17.052681180642914,"yaw":-21.551780935989107,"airYaw":-20.75190891379467,"speed":2.0,"plan":2,"clearance":20.70205585839124},{"t":47.12051811894789,"x":83.11177412819679,"y":-17.23612622983637,"yaw":-21.551780935989107,"airYaw":-20.781278847865206,"speed":2.0,"plan":2,"clearance":20.71803320912501},{"t":47.37021061158654,"x":83.57624509332466,"y":-17.419571279029824,"yaw":-21.551780935989107,"airYaw":-20.809570434383176,"speed":2.0,"plan":2,"clearance":20.733164057771898},{"t":47.619903104225195,"x":84.04071605845253,"y":-17.60301632822328,"yaw":-21.551780935989107,"airYaw":-20.836823258963193,"speed":2.0,"plan":2,"clearance":20.747489238527322},{"t":47.869595596863846,"x":84.5051870235804,"y":-17.786461377416735,"yaw":-21.551780935989107,"airYaw":-20.863075454797798,"speed":2.0,"plan":2,"clearance":20.761047713574982},{"t":48.1192880895025,"x":84.96965798870828,"y":-17.96990642661019,"yaw":-21.551780935989107,"airYaw":-20.888363755868525,"speed":2.0,"plan":2,"clearance":20.773876656483193},{"t":48.36898058214115,"x":85.43412895383615,"y":-18.153351475803646,"yaw":-21.551780935989107,"airYaw":-20.91272354821589,"speed":2.0,"plan":2,"clearance":20.786011531939},{"t":48.6186730747798,"x":85.89859991896402,"y":-18.3367965249971,"yaw":-21.551780935989107,"airYaw":-20.93618891933832,"speed":2.0,"plan":2,"clearance":20.797486171979862},{"t":48.86836556741845,"x":86.3630708840919,"y":-18.520241574190557,"yaw":-21.551780935989107,"airYaw":-20.958792705787435,"speed":2.0,"plan":2,"clearance":20.80833284887613},{"t":49.1180580600571,"x":86.82754184921977,"y":-18.703686623384012,"yaw":-21.551780935989107,"airYaw":-20.980566539024803,"speed":2.0,"plan":2,"clearance":20.818582344810583},{"t":49.36775055269575,"x":87.29201281434764,"y":-18.887131672577468,"yaw":-21.551780935989107,"airYaw":-21.00154088960314,"speed":2.0,"plan":2,"clearance":20.685791059409464},{"t":49.617443045334404,"x":87.75648377947552,"y":-19.070576721770923,"yaw":-21.551780935989107,"airYaw":-21.021745109732457,"speed":2.0,"plan":2,"clearance":20.214450257452345},{"t":49.867135537973056,"x":88.22095474460339,"y":-19.25402177096438,"yaw":-21.551780935989107,"airYaw":-21.041207474289823,"speed":2.0,"plan":2,"clearance":19.743361526669712},{"t":50.11682803061171,"x":88.68542570973126,"y":-19.437466820157834,"yaw":-21.551780935989107,"airYaw":-21.059955220329094,"speed":2.0,"plan":2,"clearance":19.272515625648463},{"t":50.36652052325036,"x":89.14989667485914,"y":-19.62091186935129,"yaw":-21.551780935989107,"airYaw":-21.078014585145123,"speed":2.0,"plan":2,"clearance":18.801903651150113},{"t":50.61621301588901,"x":89.61436763998701,"y":-19.804356918544745,"yaw":-21.551780935989107,"airYaw":-21.095410842944947,"speed":2.0,"plan":2,"clearance":18.331517025789875},{"t":50.86590550852766,"x":90.07883860511488,"y":-19.9878019677382,"yaw":-21.551780935989107,"airYaw":-21.112168340176623,"speed":2.0,"plan":2,"clearance":17.861347486159726},{"t":51.11559800116631,"x":90.54330957024276,"y":-20.171247016931655,"yaw":-21.551780935989107,"airYaw":-21.128310529564548,"speed":2.0,"plan":2,"clearance":17.391387071380276},{"t":51.36529049380496,"x":91.00778053537063,"y":-20.35469206612511,"yaw":-21.551780935989107,"airYaw":-21.14386000289835,"speed":2.0,"plan":2,"clearance":16.921628112065818},{"t":51.614982986443614,"x":91.4722515004985,"y":-20.538137115318566,"yaw":-21.551780935989107,"airYaw":-21.158838522620805,"speed":2.0,"plan":2,"clearance":16.452063219688533},{"t":51.864675479082265,"x":91.93672246562637,"y":-20.72158216451202,"yaw":-21.551780935989107,"airYaw":-21.173267052258506,"speed":2.0,"plan":2,"clearance":15.9826852763273},{"t":52.11436797172092,"x":92.40119343075425,"y":-20.905027213705477,"yaw":-21.551780935989107,"airYaw":-21.187165785737548,"speed":2.0,"plan":2,"clearance":15.513487424787922},{"t":52.36406046435957,"x":92.86566439588212,"y":-21.088472262898932,"yaw":-21.551780935989107,"airYaw":-21.200554175624873,"speed":2.0,"plan":2,"clearance":15.044463059081169},{"t":52.61375295699822,"x":93.33013536101,"y":-21.271917312092388,"yaw":-21.551780935989107,"airYaw":-21.213450960334523,"speed":2.0,"plan":2,"clearance":14.57560581524618},{"t":52.86344544963687,"x":93.79460632613787,"y":-21.455362361285843,"yaw":-21.551780935989107,"airYaw":-21.22587419033661,"speed":2.0,"plan":2,"clearance":14.106909562506866},{"t":53.11313794227552,"x":94.25907729126574,"y":-21.6388074104793,"yaw":-21.551780935989107,"airYaw":-21.237841253405403,"speed":2.0,"plan":2,"clearance":13.638368394749426},{"t":53.36283043491417,"x":94.72354825639361,"y":-21.822252459672754,"yaw":-21.551780935989107,"airYaw":-21.24936889894172,"speed":2.0,"plan":2,"clearance":13.169976622309466},{"t":53.612522927552824,"x":95.18801922152149,"y":-22.00569750886621,"yaw":-21.551780935989107,"airYaw":-21.260473261403398,"speed":2.0,"plan":2,"clearance":12.701728764057647},{"t":53.862215420191475,"x":95.65249018664936,"y":-22.189142558059665,"yaw":-21.551780935989107,"airYaw":-21.271169882876514,"speed":2.0,"plan":2,"clearance":12.233619539773201},{"t":54.11190791283013,"x":96.11696115177723,"y":-22.37258760725312,"yaw":-21.551780935989107,"airYaw":-21.28147373481878,"speed":2.0,"plan":2,"clearance":11.765643862794922},{"t":54.36160040546878,"x":96.5814321169051,"y":-22.556032656446575,"yaw":-21.551780935989107,"airYaw":-21.29139923900539,"speed":2.0,"plan":2,"clearance":11.29779683293979},{"t":54.61129289810743,"x":97.04590308203298,"y":-22.73947770564003,"yaw":-21.551780935989107,"airYaw":-21.30096028770653,"speed":2.0,"plan":2,"clearance":10.830073729679293},{"t":54.86098539074608,"x":97.51037404716085,"y":-22.922922754833486,"yaw":-21.551780935989107,"airYaw":-21.310170263124675,"speed":2.0,"plan":2,"clearance":10.362470005564639},{"t":55.10692717392978,"x":97.96916311060357,"y":-23.100298170626274,"yaw":-20.72286628460491,"airYaw":-21.418865256413554,"speed":2.0,"plan":2,"clearance":9.861386913726744},{"t":55.352868957113486,"x":98.43047021408312,"y":-23.27101782134533,"yaw":-19.893951633220713,"airYaw":-21.49364302801902,"speed":2.0,"plan":2,"clearance":9.38048735464647},{"t":55.59881074029719,"x":98.89419880656429,"y":-23.435045975568176,"yaw":-19.065036981836514,"airYaw":-21.535711449489614,"speed":2.0,"plan":2,"clearance":8.908133358489701},{"t":55.84475252348089,"x":99.3602518301971,"y":-23.592348302394704,"yaw":-18.236122330452318,"airYaw":-21.546244446393118,"speed":2.0,"plan":2,"clearance":8.44401683226145},{"t":56.090694306664595,"x":99.82853174063084,"y":-23.74289187863258,"yaw":-17.40720767906812,"airYaw":-21.52638142582143,"speed":2.0,"plan":2,"clearance":7.9878407411150665},{"t":56.3366360898483,"x":100.29894052743002,"y":-23.886645195688036,"yaw":-16.578293027683923,"airYaw":-21.477226974069335,"speed":2.0,"plan":2,"clearance":7.539319387291778},{"t":56.582577873032,"x":100.77137973458781,"y":-24.02357816616058,"yaw":-15.749378376299724,"airYaw":-21.399850785465645,"speed":2.0,"plan":2,"clearance":7.098178548868888},{"t":56.828519656215704,"x":101.2457504811328,"y":-24.153662130140248,"yaw":-14.920463724915527,"airYaw":-21.295287787583124,"speed":2.0,"plan":2,"clearance":6.664155501981357},{"t":57.07446143939941,"x":101.72195348182466,"y":-24.276869861206094,"yaw":-14.091549073531331,"airYaw":-21.164538431976805,"speed":2.0,"plan":2,"clearance":6.236998947187908},{"t":57.32040322258311,"x":102.19988906793438,"y":-24.393175572124658,"yaw":-13.262634422147135,"airYaw":-21.00856912319617,"speed":2.0,"plan":2,"clearance":6.0564724197964255},{"t":57.56634500576681,"x":102.6794572081049,"y":-24.50255492024718,"yaw":-12.43371977076294,"airYaw":-20.82831276209169,"speed":2.0,"plan":2,"clearance":6.022625404798004},{"t":57.812286788950516,"x":103.1605575292875,"y":-24.604985012604516,"yaw":-11.604805119378744,"airYaw":-20.624669382401603,"speed":2.0,"plan":2,"clearance":5.986738000300664},{"t":58.05822857213422,"x":103.64308933774974,"y":-24.700444410698584,"yaw":-10.775890467994548,"airYaw":-20.398506862276523,"speed":2.0,"plan":2,"clearance":5.949227335757379},{"t":58.30417035531792,"x":104.12695164015061,"y":-24.78891313498943,"yaw":-9.946975816610353,"airYaw":-20.15066169479523,"speed":2.0,"plan":2,"clearance":5.910477463162769},{"t":58.550112138501625,"x":104.61204316467827,"y":-24.87037266907692,"yaw":-9.118061165226157,"airYaw":-19.88193980366463,"speed":2.0,"plan":2,"clearance":5.870841725827732},{"t":58.79605392168533,"x":105.09826238224613,"y":-24.94480596357621,"yaw":-8.289146513841962,"airYaw":-19.59311739220061,"speed":2.0,"plan":2,"clearance":5.830644979138057},{"t":59.04199570486903,"x":105.58550752774278,"y":-25.012197439686144,"yaw":-7.460231862457765,"airYaw":-19.284941815373823,"speed":2.0,"plan":2,"clearance":5.790185668119924},{"t":59.287937488052734,"x":106.07367662133127,"y":-25.072532992449887,"yaw":-6.631317211073569,"airYaw":-18.958132466195714,"speed":2.0,"plan":2,"clearance":5.749737767405444},{"t":59.53387927123644,"x":106.56266748979344,"y":-25.125799993707076,"yaw":-5.802402559689374,"airYaw":-18.613381669033313,"speed":2.0,"plan":2,"clearance":5.709552589718481},{"t":59.77982105442014,"x":107.0523777879146,"y":-25.171987294736887,"yaw":-4.973487908305178,"airYaw":-18.251355573594644,"speed":2.0,"plan":2,"clearance":5.669860469333078},{"t":60.02576283760384,"x":107.54270501990423,"y":-25.21108522859144,"yaw":-4.1445732569209826,"airYaw":-17.872695044336375,"speed":2.0,"plan":2,"clearance":5.630872327131226},{"t":60.271704620787546,"x":108.03354656084836,"y":-25.243085612119074,"yaw":-3.315658605536786,"airYaw":-17.47801654092692,"speed":2.0,"plan":2,"clearance":5.592781123934292},{"t":60.51764640397125,"x":108.5247996781887,"y":-25.26798174767709,"yaw":-2.4867439541525895,"airYaw":-17.067912986165428,"speed":2.0,"plan":2,"clearance":5.555763208733725},{"t":60.76358818715495,"x":109.01636155322451,"y":-25.285768424533543,"yaw":-1.6578293027683935,"airYaw":-16.642954618423357,"speed":2.0,"plan":2,"clearance":5.5199795683196395},{"t":61.009529970338654,"x":109.50812930263245,"y":-25.296441919957847,"yaw":-0.8289146513841974,"airYaw":-16.203689826251413,"speed":2.0,"plan":2,"clearance":5.485576984623248},{"t":61.25547175352236,"x":109.9999999999999,"y":-25.29999999999994,"yaw":-1.1927080055488188e-15,"airYaw":-15.750645963291962,"speed":2.0,"plan":2,"clearance":5.452689105863507},{"t":61.496501801470956,"x":110.48204798263305,"y":-25.296582618587347,"yaw":0.8123600092708249,"airYaw":-15.293642963267093,"speed":2.0,"plan":2,"clearance":5.425778226887539},{"t":61.737531849419554,"x":110.96399906280645,"y":-25.2863311613199,"yaw":1.6247200185416508,"airYaw":-14.824361011918107,"speed":2.0,"plan":2,"clearance":5.396880887945694},{"t":61.97856189736815,"x":111.4457563575399,"y":-25.269247688970516,"yaw":2.4370800278124767,"airYaw":-14.343241515878596,"speed":2.0,"plan":2,"clearance":5.369751818128288},{"t":62.21959194531675,"x":111.92722302280846,"y":-25.245335635700417,"yaw":3.249440037083303,"airYaw":-13.850709280051014,"speed":2.0,"plan":2,"clearance":5.344476395929564},{"t":62.46062199326535,"x":112.40830227301018,"y":-25.214599808368806,"yaw":4.061800046354128,"airYaw":-13.347173141706698,"speed":2.0,"plan":2,"clearance":5.32113178433066},{"t":62.70165204121395,"x":112.88889740042227,"y":-25.177046385566566,"yaw":4.874160055624954,"airYaw":-12.8330265835582,"speed":2.0,"plan":2,"clearance":5.299787535599546},{"t":62.942682089162545,"x":113.36891179464148,"y":-25.132682916374232,"yaw":5.68652006489578,"airYaw":-12.308648325867646,"speed":2.0,"plan":2,"clearance":5.34614429641807},{"t":63.183712137111144,"x":113.84824896200493,"y":-25.08151831884445,"yaw":6.498880074166606,"airYaw":-11.774402897767168,"speed":2.0,"plan":2,"clearance":5.329658953086032},{"t":63.42474218505974,"x":114.32681254498758,"y":-25.02356287820925,"yaw":7.311240083437431,"airYaw":-11.230641188060225,"speed":2.0,"plan":2,"clearance":5.315328581982316},{"t":63.66577223300834,"x":114.80450634157216,"y":-24.958828244812498,"yaw":8.123600092708257,"airYaw":-10.677700975848444,"speed":2.0,"plan":2,"clearance":5.303197684917262},{"t":63.90680228095694,"x":115.28123432458803,"y":-24.88732743176789,"yaw":8.935960101979083,"airYaw":-10.115907441389702,"speed":2.0,"plan":2,"clearance":5.29330556350239},{"t":64.14783232890554,"x":115.75690066101468,"y":-24.809074812343045,"yaw":9.748320111249908,"airYaw":-9.545573657641834,"speed":2.0,"plan":2,"clearance":5.285686694703079},{"t":64.38886237685414,"x":116.23140973124646,"y":-24.724086117070147,"yaw":10.560680120520734,"airYaw":-8.967001062983918,"speed":2.0,"plan":2,"clearance":5.280371077941629},{"t":64.62989242480273,"x":116.70466614831412,"y":-24.632378430583753,"yaw":11.37304012979156,"airYaw":-8.380479915635593,"speed":2.0,"plan":2,"clearance":5.277384555916131},{"t":64.87092247275133,"x":117.17657477705984,"y":-24.5339701881864,"yaw":12.185400139062386,"airYaw":-7.78628973031535,"speed":2.0,"plan":2,"clearance":5.27617773900739},{"t":65.11195252069993,"x":117.64704075326149,"y":-24.42888117214271,"yaw":12.997760148333212,"airYaw":-7.184699697692491,"speed":2.0,"plan":2,"clearance":5.276562698310681},{"t":65.35298256864853,"x":118.11596950270247,"y":-24.31713250770268,"yaw":13.810120157604038,"airYaw":-6.575969087195491,"speed":2.0,"plan":2,"clearance":5.279107597584268},{"t":65.59401261659713,"x":118.58326676018324,"y":-24.198746658855065,"yaw":14.622480166874862,"airYaw":-5.96034763374284,"speed":2.0,"plan":2,"clearance":5.284040712688644},{"t":65.83504266454572,"x":119.04883858847073,"y":-24.07374742381159,"yaw":15.43484017614569,"airYaw":-5.3380759089615895,"speed":2.0,"plan":2,"clearance":5.2913730503119005},{"t":66.07607271249432,"x":119.51259139718188,"y":-23.942159930222985,"yaw":16.247200185416517,"airYaw":-4.709385677454798,"speed":2.0,"plan":2,"clearance":5.301112803065154},{"t":66.31710276044292,"x":119.97443196159736,"y":-23.804010630127763,"yaw":17.059560194687343,"airYaw":-4.074500238672202,"speed":2.0,"plan":2,"clearance":5.3132655447910855},{"t":66.55813280839152,"x":120.43426744140186,"y":-23.659327294634767,"yaw":17.871920203958172,"airYaw":-3.433634754929309,"speed":2.0,"plan":2,"clearance":5.327834411250596},{"t":66.79916285634012,"x":120.89200539934704,"y":-23.508139008340553,"yaw":18.684280213229,"airYaw":-2.7869965661092233,"speed":2.0,"plan":2,"clearance":5.344820267316634},{"t":67.04838553412614,"x":121.36418179053311,"y":-23.348460493512015,"yaw":18.684280213229,"airYaw":-2.0183554823066245,"speed":2.0,"plan":2,"clearance":5.350922525619964},{"t":67.29760821191216,"x":121.83635818171918,"y":-23.188781978683476,"yaw":18.684280213229,"airYaw":-1.275998742036418,"speed":2.0,"plan":2,"clearance":5.383272661423604},{"t":67.54683088969819,"x":122.30853457290524,"y":-23.029103463854938,"yaw":18.684280213229,"airYaw":-0.5591544066564612,"speed":2.0,"plan":2,"clearance":5.416612693235077},{"t":67.79605356748421,"x":122.78071096409131,"y":-22.8694249490264,"yaw":18.684280213229,"airYaw":0.13294005153167365,"speed":2.0,"plan":2,"clearance":5.450982514409692},{"t":68.04527624527023,"x":123.25288735527738,"y":-22.70974643419786,"yaw":18.684280213229,"airYaw":0.801036320243966,"speed":2.0,"plan":2,"clearance":5.413045424396594},{"t":68.29449892305625,"x":123.72506374646345,"y":-22.550067919369322,"yaw":18.684280213229,"airYaw":1.4458740224928701,"speed":2.0,"plan":2,"clearance":5.35439258566826},{"t":68.54372160084228,"x":124.19724013764952,"y":-22.390389404540784,"yaw":18.684280213229,"airYaw":2.068179678166391,"speed":2.0,"plan":2,"clearance":5.294360015969204},{"t":68.7929442786283,"x":124.66941652883558,"y":-22.230710889712245,"yaw":18.684280213229,"airYaw":2.6686658348389423,"speed":2.0,"plan":2,"clearance":5.232824691437212},{"t":69.04216695641432,"x":125.14159292002165,"y":-22.071032374883707,"yaw":18.684280213229,"airYaw":3.248030351744377,"speed":2.0,"plan":2,"clearance":5.169680510680271},{"t":69.29138963420034,"x":125.61376931120772,"y":-21.91135386005517,"yaw":18.684280213229,"airYaw":3.806955821864962,"speed":2.0,"plan":2,"clearance":5.104836893025993},{"t":69.54061231198637,"x":126.08594570239379,"y":-21.75167534522663,"yaw":18.684280213229,"airYaw":4.346109118117784,"speed":2.0,"plan":2,"clearance":5.038217458993757},{"t":69.78983498977239,"x":126.55812209357985,"y":-21.59199683039809,"yaw":18.684280213229,"airYaw":4.866141050635972,"speed":2.0,"plan":2,"clearance":4.969758792100511},{"t":70.03905766755841,"x":127.03029848476592,"y":-21.432318315569553,"yaw":18.684280213229,"airYaw":5.367686123133597,"speed":2.0,"plan":2,"clearance":4.91434517976626},{"t":70.28828034534443,"x":127.50247487595199,"y":-21.272639800741015,"yaw":18.684280213229,"airYaw":5.851362377300642,"speed":2.0,"plan":2,"clearance":4.811774956676685},{"t":70.53750302313045,"x":127.97465126713806,"y":-21.112961285912476,"yaw":18.684280213229,"airYaw":6.317771315090957,"speed":2.0,"plan":2,"clearance":4.776525823371838},{"t":70.78672570091648,"x":128.44682765832414,"y":-20.953282771083938,"yaw":18.684280213229,"airYaw":6.767497889636827,"speed":2.0,"plan":2,"clearance":4.744944947583614},{"t":71.0359483787025,"x":128.91900404951022,"y":-20.7936042562554,"yaw":18.684280213229,"airYaw":7.201110556345545,"speed":2.0,"plan":2,"clearance":4.716875048895571},{"t":71.28517105648852,"x":129.3911804406963,"y":-20.63392574142686,"yaw":18.684280213229,"airYaw":7.6191613765045405,"speed":2.0,"plan":2,"clearance":4.692160289454409},{"t":71.53439373427454,"x":129.86335683188238,"y":-20.474247226598322,"yaw":18.684280213229,"airYaw":8.02218616644156,"speed":2.0,"plan":2,"clearance":4.670646799559785},{"t":71.78361641206057,"x":130.33553322306847,"y":-20.314568711769784,"yaw":18.684280213229,"airYaw":8.410704685955716,"speed":2.0,"plan":2,"clearance":4.652183129438558},{"t":72.03283908984659,"x":130.80770961425455,"y":-20.154890196941246,"yaw":18.684280213229,"airYaw":8.785220860354695,"speed":2.0,"plan":2,"clearance":4.636620634246459},{"t":72.28206176763261,"x":131.27988600544063,"y":-19.995211682112707,"yaw":18.684280213229,"airYaw":9.146223031004926,"speed":2.0,"plan":2,"clearance":4.623813798827265},{"t":72.53128444541863,"x":131.7520623966267,"y":-19.83553316728417,"yaw":18.684280213229,"airYaw":9.494184229826912,"speed":2.0,"plan":2,"clearance":4.613620508263904},{"t":72.78050712320466,"x":132.2242387878128,"y":-19.67585465245563,"yaw":18.684280213229,"airYaw":9.82956247364947,"speed":2.0,"plan":2,"clearance":4.60590226978098},{"t":73.02972980099068,"x":132.69641517899888,"y":-19.51617613762709,"yaw":18.684280213229,"airYaw":10.152801074776809,"speed":2.0,"plan":2,"clearance":4.600524391106638},{"t":73.2789524787767,"x":133.16859157018496,"y":-19.356497622798553,"yaw":18.684280213229,"airYaw":10.464328964523713,"speed":2.0,"plan":2,"clearance":4.597356119974393},{"t":73.52817515656272,"x":133.64076796137104,"y":-19.196819107970015,"yaw":18.684280213229,"airYaw":10.764561026839047,"speed":2.0,"plan":2,"clearance":4.596270749044082},{"t":73.77739783434875,"x":134.11294435255712,"y":-19.037140593141476,"yaw":18.684280213229,"airYaw":11.053898439469076,"speed":2.0,"plan":2,"clearance":4.597145690145099},{"t":74.02662051213477,"x":134.5851207437432,"y":-18.877462078312938,"yaw":18.684280213229,"airYaw":11.33272902041196,"speed":2.0,"plan":2,"clearance":4.599078911266647},{"t":74.27584318992079,"x":135.05729713492929,"y":-18.7177835634844,"yaw":18.684280213229,"airYaw":11.601427577685953,"speed":2.0,"plan":2,"clearance":4.602645196028831},{"t":74.52506586770681,"x":135.52947352611537,"y":-18.55810504865586,"yaw":18.684280213229,"airYaw":11.860356260678193,"speed":2.0,"plan":2,"clearance":4.607884552980142},{"t":74.77428854549284,"x":136.00164991730145,"y":-18.398426533827323,"yaw":18.684280213229,"airYaw":12.109864911561173,"speed":2.0,"plan":2,"clearance":4.614689005685694},{"t":75.02351122327886,"x":136.47382630848753,"y":-18.238748018998784,"yaw":18.684280213229,"airYaw":12.350291415461722,"speed":2.0,"plan":2,"clearance":4.622954739365818},{"t":75.27273390106488,"x":136.9460026996736,"y":-18.079069504170246,"yaw":18.684280213229,"airYaw":12.581962048244783,"speed":2.0,"plan":2,"clearance":4.632582061833683},{"t":75.5219565788509,"x":137.4181790908597,"y":-17.919390989341707,"yaw":18.684280213229,"airYaw":12.805191820933098,"speed":2.0,"plan":2,"clearance":4.643475351644568},{"t":75.77117925663693,"x":137.89035548204578,"y":-17.75971247451317,"yaw":18.684280213229,"airYaw":13.02028481992597,"speed":2.0,"plan":2,"clearance":4.655542995298883},{"t":76.02040193442295,"x":138.36253187323186,"y":-17.60003395968463,"yaw":18.684280213229,"airYaw":13.227534542306925,"speed":2.0,"plan":2,"clearance":4.668697315152802},{"t":76.26962461220897,"x":138.83470826441794,"y":-17.440355444856092,"yaw":18.684280213229,"airYaw":13.427224225642913,"speed":2.0,"plan":2,"clearance":4.6828544895183235},{"t":76.518847289995,"x":139.30688465560402,"y":-17.280676930027553,"yaw":18.684280213229,"airYaw":13.61962717177809,"speed":2.0,"plan":2,"clearance":4.697934466278011},{"t":76.76806996778102,"x":139.7790610467901,"y":-17.120998415199015,"yaw":18.684280213229,"airYaw":13.805007064214017,"speed":2.0,"plan":2,"clearance":4.7138608711973635},{"t":77.01729264556704,"x":140.2512374379762,"y":-16.961319900370476,"yaw":18.684280213229,"airYaw":13.98361827874708,"speed":2.0,"plan":2,"clearance":4.730560911988491},{"t":77.26651532335306,"x":140.72341382916227,"y":-16.801641385541938,"yaw":18.684280213229,"airYaw":14.155706187103364,"speed":2.0,"plan":2,"clearance":4.747965279061333},{"t":77.51573800113908,"x":141.19559022034835,"y":-16.6419628707134,"yaw":18.684280213229,"airYaw":14.321507453372629,"speed":2.0,"plan":2,"clearance":4.766008043792802},{"t":77.7649606789251,"x":141.66776661153443,"y":-16.48228435588486,"yaw":18.684280213229,"airYaw":14.481250323096894,"speed":2.0,"plan":2,"clearance":4.784626555047839},{"t":78.01418335671113,"x":142.1399430027205,"y":-16.322605841056323,"yaw":18.684280213229,"airYaw":14.635154904916426,"speed":2.0,"plan":2,"clearance":4.80376133459992},{"t":78.26340603449715,"x":142.6121193939066,"y":-16.162927326227784,"yaw":18.684280213229,"airYaw":14.783433444717181,"speed":2.0,"plan":2,"clearance":4.823355972020034},{"t":78.51262871228317,"x":143.08429578509268,"y":-16.003248811399246,"yaw":18.684280213229,"airYaw":14.926290592259782,"speed":2.0,"plan":2,"clearance":4.843357019532587},{"t":78.7618513900692,"x":143.55647217627876,"y":-15.843570296570707,"yaw":18.684280213229,"airYaw":15.063923660301263,"speed":2.0,"plan":2,"clearance":4.863713887273381},{"t":79.01107406785522,"x":144.02864856746484,"y":-15.683891781742169,"yaw":18.684280213229,"airYaw":15.196522876247817,"speed":2.0,"plan":2,"clearance":4.884378739327346},{"t":79.26029674564124,"x":144.50082495865092,"y":-15.52421326691363,"yaw":18.684280213229,"airYaw":15.324271626399952,"speed":2.0,"plan":2,"clearance":4.90530639087262},{"t":79.50951942342726,"x":144.973001349837,"y":-15.364534752085092,"yaw":18.684280213229,"airYaw":15.447346692871282,"speed":2.0,"plan":2,"clearance":4.926454206711544},{"t":79.75874210121329,"x":145.4451777410231,"y":-15.204856237256553,"yaw":18.684280213229,"airYaw":15.565918483278995,"speed":2.0,"plan":2,"clearance":5.33378679551199},{"t":80.00796477899931,"x":145.91735413220917,"y":-15.045177722428015,"yaw":18.684280213229,"airYaw":15.68015125331822,"speed":2.0,"plan":2,"clearance":5.781894924663841},{"t":80.25718745678533,"x":146.38953052339525,"y":-14.885499207599477,"yaw":18.684280213229,"airYaw":15.790203322344336,"speed":2.0,"plan":2,"clearance":6.230975707519755},{"t":80.50641013457135,"x":146.86170691458133,"y":-14.725820692770938,"yaw":18.684280213229,"airYaw":15.896227282097,"speed":2.0,"plan":2,"clearance":6.680987125146037},{"t":80.75563281235738,"x":147.33388330576742,"y":-14.5661421779424,"yaw":18.684280213229,"airYaw":15.998370198707555,"speed":2.0,"plan":2,"clearance":7.131889140869522},{"t":81.0048554901434,"x":147.8060596969535,"y":-14.406463663113861,"yaw":18.684280213229,"airYaw":16.09677380813784,"speed":2.0,"plan":2,"clearance":7.583643597636593},{"t":81.25407816792942,"x":148.27823608813958,"y":-14.246785148285323,"yaw":18.684280213229,"airYaw":16.19157470520319,"speed":2.0,"plan":2,"clearance":8.036214121081962},{"t":81.50330084571544,"x":148.75041247932566,"y":-14.087106633456784,"yaw":18.684280213229,"airYaw":16.282904526336093,"speed":2.0,"plan":2,"clearance":8.489566027981812},{"t":81.75252352350147,"x":149.22258887051174,"y":-13.927428118628246,"yaw":18.684280213229,"airYaw":16.37089012624947,"speed":2.0,"plan":2,"clearance":8.943666239784063},{"t":82.00174620128749,"x":149.69476526169782,"y":-13.767749603799707,"yaw":18.684280213229,"airYaw":16.455653748660147,"speed":2.0,"plan":2,"clearance":9.39848320092454},{"t":82.25096887907351,"x":150.1669416528839,"y":-13.608071088971169,"yaw":18.684280213229,"airYaw":16.537313191233768,"speed":2.0,"plan":2,"clearance":9.853986801654521},{"t":82.50019155685953,"x":150.63911804407,"y":-13.44839257414263,"yaw":18.684280213229,"airYaw":16.615981964912475,"speed":2.0,"plan":2,"clearance":10.310148305119231},{"t":82.74941423464556,"x":151.11129443525607,"y":-13.288714059314092,"yaw":18.684280213229,"airYaw":16.691769447786037,"speed":2.0,"plan":2,"clearance":10.766940278443101},{"t":82.99863691243158,"x":151.58347082644215,"y":-13.129035544485554,"yaw":18.684280213229,"airYaw":16.764781033666043,"speed":2.0,"plan":2,"clearance":11.22433652758957},{"t":83.2478595902176,"x":152.05564721762823,"y":-12.969357029657015,"yaw":18.684280213229,"airYaw":16.83511827552105,"speed":2.0,"plan":2,"clearance":11.682312035778441},{"t":83.49708226800362,"x":152.52782360881432,"y":-12.809678514828477,"yaw":18.684280213229,"airYaw":16.90287902392876,"speed":2.0,"plan":2,"clearance":12.140842905254269},{"t":83.74630494578965,"x":153.0000000000004,"y":-12.649999999999938,"yaw":18.684280213229,"airYaw":16.968157560698902,"speed":2.0,"plan":2,"clearance":12.599906302212956},{"t":83.99552762357567,"x":153.47217639118648,"y":-12.4903214851714,"yaw":18.684280213229,"airYaw":17.03104472781786,"speed":2.0,"plan":2,"clearance":13.059480404703768},{"t":84.24475030136169,"x":153.94435278237256,"y":-12.330642970342861,"yaw":18.684280213229,"airYaw":17.091628051863434,"speed":2.0,"plan":2,"clearance":13.519544353335208},{"t":84.49397297914771,"x":154.41652917355864,"y":-12.170964455514323,"yaw":18.684280213229,"airYaw":17.149991864034988,"speed":2.0,"plan":2,"clearance":13.980078204623295},{"t":84.74319565693374,"x":154.88870556474473,"y":-12.011285940685784,"yaw":18.684280213229,"airYaw":17.20621741594117,"speed":2.0,"plan":2,"clearance":14.44106288682984},{"t":84.99241833471976,"x":155.3608819559308,"y":-11.851607425857246,"yaw":18.684280213229,"airYaw":17.260382991284104,"speed":2.0,"plan":2,"clearance":14.902480158147958},{"t":85.24164101250578,"x":155.8330583471169,"y":-11.691928911028707,"yaw":18.684280213229,"airYaw":17.312564013575663,"speed":2.0,"plan":2,"clearance":15.364312567099745},{"t":85.4908636902918,"x":156.30523473830297,"y":-11.532250396200169,"yaw":18.684280213229,"airYaw":17.36283315001795,"speed":2.0,"plan":2,"clearance":15.82654341502026},{"t":85.74008636807783,"x":156.77741112948905,"y":-11.37257188137163,"yaw":18.684280213229,"airYaw":17.411260411676732,"speed":2.0,"plan":2,"clearance":16.243375386546926},{"t":85.98930904586385,"x":157.24958752067514,"y":-11.212893366543092,"yaw":18.684280213229,"airYaw":17.45791325007311,"speed":2.0,"plan":2,"clearance":16.261526626164237},{"t":86.23853172364987,"x":157.72176391186122,"y":-11.053214851714554,"yaw":18.684280213229,"airYaw":17.50285665031516,"speed":2.0,"plan":2,"clearance":16.27939931724491},{"t":86.4877544014359,"x":158.1939403030473,"y":-10.893536336886015,"yaw":18.684280213229,"airYaw":17.54615322088796,"speed":2.0,"plan":2,"clearance":16.296990033974584},{"t":86.73697707922192,"x":158.66611669423338,"y":-10.733857822057477,"yaw":18.684280213229,"airYaw":17.587863280216787,"speed":2.0,"plan":2,"clearance":16.314295937393815},{"t":86.98619975700794,"x":159.13829308541946,"y":-10.574179307228938,"yaw":18.684280213229,"airYaw":17.62804494011509,"speed":2.0,"plan":2,"clearance":16.331314739737184},{"t":87.23542243479396,"x":159.61046947660554,"y":-10.4145007924004,"yaw":18.684280213229,"airYaw":17.666754186225205,"speed":2.0,"plan":2,"clearance":16.34804467039878},{"t":87.48464511257998,"x":160.08264586779163,"y":-10.254822277571861,"yaw":18.684280213229,"airYaw":17.704044955556764,"speed":2.0,"plan":2,"clearance":16.364484443467603},{"t":87.733867790366,"x":160.5548222589777,"y":-10.095143762743323,"yaw":18.684280213229,"airYaw":17.739969211224185,"speed":2.0,"plan":2,"clearance":16.380633226776887},{"t":87.98309046815203,"x":161.0269986501638,"y":-9.935465247914784,"yaw":18.684280213229,"airYaw":17.774577014481633,"speed":2.0,"plan":2,"clearance":16.396490612412542},{"t":88.23231314593805,"x":161.49917504134987,"y":-9.775786733086246,"yaw":18.684280213229,"airYaw":17.80791659415063,"speed":2.0,"plan":2,"clearance":16.412056588627095},{"t":88.48153582372407,"x":161.97135143253595,"y":-9.616108218257708,"yaw":18.684280213229,"airYaw":17.840034413532344,"speed":2.0,"plan":2,"clearance":16.427331513106076},{"t":88.7307585015101,"x":162.44352782372204,"y":-9.456429703429169,"yaw":18.684280213229,"airYaw":17.870975234893734,"speed":2.0,"plan":2,"clearance":16.442316087535787},{"t":88.97998117929612,"x":162.91570421490812,"y":-9.29675118860063,"yaw":18.684280213229,"airYaw":17.900782181613618,"speed":2.0,"plan":2,"clearance":16.457011333421832},{"t":89.22920385708214,"x":163.3878806060942,"y":-9.137072673772092,"yaw":18.684280213229,"airYaw":17.929496798071998,"speed":2.0,"plan":2,"clearance":16.471418569109467},{"t":89.47842653486816,"x":163.86005699728028,"y":-8.977394158943554,"yaw":18.684280213229,"airYaw":17.957159107363122,"speed":2.0,"plan":2,"clearance":16.485539387958116},{"t":89.72764921265419,"x":164.33223338846636,"y":-8.817715644115015,"yaw":18.684280213229,"airYaw":17.983807666910067,"speed":2.0,"plan":2,"clearance":16.499375637623494},{"t":89.97687189044021,"x":164.80440977965245,"y":-8.658037129286477,"yaw":18.684280213229,"airYaw":18.00947962205597,"speed":2.0,"plan":2,"clearance":16.512929400402253},{"t":90.22609456822623,"x":165.27658617083853,"y":-8.498358614457938,"yaw":18.684280213229,"airYaw":18.03421075770449,"speed":2.0,"plan":2,"clearance":16.52620297459537},{"t":90.47531724601225,"x":165.7487625620246,"y":-8.3386800996294,"yaw":18.684280213229,"airYaw":18.058035548079587,"speed":2.0,"plan":2,"clearance":16.53919885684777},{"t":90.72453992379828,"x":166.2209389532107,"y":-8.179001584800861,"yaw":18.684280213229,"airYaw":18.080987204672276,"speed":2.0,"plan":2,"clearance":16.551919725423062},{"t":90.9737626015843,"x":166.69311534439677,"y":-8.019323069972323,"yaw":18.684280213229,"airYaw":18.103097722439642,"speed":2.0,"plan":2,"clearance":16.564368424373463},{"t":91.22298527937032,"x":167.16529173558285,"y":-7.859644555143785,"yaw":18.684280213229,"airYaw":18.12439792431922,"speed":2.0,"plan":2,"clearance":16.576547948566542},{"t":91.47220795715634,"x":167.63746812676894,"y":-7.699966040315246,"yaw":18.684280213229,"airYaw":18.144917504119505,"speed":2.0,"plan":2,"clearance":16.68198449043706},{"t":91.72143063494237,"x":168.10964451795502,"y":-7.540287525486708,"yaw":18.684280213229,"airYaw":18.16468506784539,"speed":2.0,"plan":2,"clearance":17.15560517700306},{"t":91.97065331272839,"x":168.5818209091411,"y":-7.380609010658169,"yaw":18.684280213229,"airYaw":18.183728173515053,"speed":2.0,"plan":2,"clearance":17.629176971478362},{"t":92.21987599051441,"x":169.05399730032718,"y":-7.220930495829631,"yaw":18.684280213229,"airYaw":18.202073369523042,"speed":2.0,"plan":2,"clearance":18.102701374714375},{"t":92.46909866830043,"x":169.52617369151326,"y":-7.061251981001092,"yaw":18.684280213229,"airYaw":18.2197462316022,"speed":2.0,"plan":2,"clearance":18.576179853521616},{"t":92.71832134608646,"x":169.99835008269935,"y":-6.901573466172554,"yaw":18.684280213229,"airYaw":18.236771398435284,"speed":2.0,"plan":2,"clearance":19.049613840406767},{"t":92.96754402387248,"x":170.47052647388543,"y":-6.741894951344015,"yaw":18.684280213229,"airYaw":18.25317260596531,"speed":2.0,"plan":2,"clearance":19.523004733427825},{"t":93.2167667016585,"x":170.9427028650715,"y":-6.582216436515477,"yaw":18.684280213229,"airYaw":18.268972720451902,"speed":2.0,"plan":2,"clearance":19.99635389615592},{"t":93.46598937944452,"x":171.4148792562576,"y":-6.4225379216869385,"yaw":18.684280213229,"airYaw":18.28419377031921,"speed":2.0,"plan":2,"clearance":20.46966265773225},{"t":93.71521205723054,"x":171.88705564744367,"y":-6.2628594068584,"yaw":18.684280213229,"airYaw":18.298856976839406,"speed":2.0,"plan":2,"clearance":20.942932313009766},{"t":93.96443473501657,"x":172.35923203862976,"y":-6.103180892029862,"yaw":18.684280213229,"airYaw":18.31298278369408,"speed":2.0,"plan":2,"clearance":21.416164122770702},{"t":94.21365741280259,"x":172.83140842981584,"y":-5.943502377201323,"yaw":18.684280213229,"airYaw":18.326590885454447,"speed":2.0,"plan":2,"clearance":21.889359314010786},{"t":94.46288009058861,"x":173.30358482100192,"y":-5.783823862372785,"yaw":18.684280213229,"airYaw":18.339700255019743,"speed":2.0,"plan":2,"clearance":22.362519080282656},{"t":94.71210276837463,"x":173.775761212188,"y":-5.624145347544246,"yaw":18.684280213229,"airYaw":18.352329170051746,"speed":2.0,"plan":2,"clearance":22.835644582091163},{"t":94.96132544616066,"x":174.24793760337408,"y":-5.464466832715708,"yaw":18.684280213229,"airYaw":18.364495238442064,"speed":2.0,"plan":2,"clearance":23.308736947334047},{"t":95.21054812394668,"x":174.72011399456017,"y":-5.304788317887169,"yaw":18.684280213229,"airYaw":18.376215422847483,"speed":2.0,"plan":2,"clearance":23.781797271782054},{"t":95.4597708017327,"x":175.19229038574625,"y":-5.145109803058631,"yaw":18.684280213229,"airYaw":18.387506064327336,"speed":2.0,"plan":2,"clearance":24.25482661959281},{"t":95.70899347951872,"x":175.66446677693233,"y":-4.985431288230092,"yaw":18.684280213229,"airYaw":18.39838290511567,"speed":2.0,"plan":2,"clearance":24.727826023853797},{"t":95.95821615730475,"x":176.1366431681184,"y":-4.825752773401554,"yaw":18.684280213229,"airYaw":18.408861110559886,"speed":2.0,"plan":2,"clearance":25.20079648714985},{"t":96.20743883509077,"x":176.6088195593045,"y":-4.6660742585730155,"yaw":18.684280213229,"airYaw":18.418955290256157,"speed":2.0,"plan":2,"clearance":25.67373898215092},{"t":96.45666151287679,"x":177.08099595049057,"y":-4.506395743744477,"yaw":18.684280213229,"airYaw":18.42867951841108,"speed":2.0,"plan":2,"clearance":26.146654452216477},{"t":96.70588419066281,"x":177.55317234167666,"y":-4.346717228915939,"yaw":18.684280213229,"airYaw":18.438047353457783,"speed":2.0,"plan":2,"clearance":26.619543812013315},{"t":96.95510686844884,"x":178.02534873286274,"y":-4.1870387140874,"yaw":18.684280213229,"airYaw":18.44707185695374,"speed":2.0,"plan":2,"clearance":27.092407948143475},{"t":97.20432954623486,"x":178.49752512404882,"y":-4.027360199258862,"yaw":18.684280213229,"airYaw":18.455765611786568,"speed":2.0,"plan":2,"clearance":27.565247719779773},{"t":97.45355222402088,"x":178.9697015152349,"y":-3.8676816844303232,"yaw":18.684280213229,"airYaw":18.464140739713056,"speed":2.0,"plan":2,"clearance":28.03806395930635},{"t":97.7027749018069,"x":179.44187790642098,"y":-3.7080031696017848,"yaw":18.684280213229,"airYaw":18.4722089182559,"speed":2.0,"plan":2,"clearance":28.510857472961998},{"t":97.95199757959293,"x":179.91405429760707,"y":-3.5483246547732463,"yaw":18.684280213229,"airYaw":18.479981396981557,"speed":2.0,"plan":2,"clearance":28.98362904148419},{"t":98.20122025737895,"x":180.38623068879315,"y":-3.388646139944708,"yaw":18.684280213229,"airYaw":18.48746901318184,"speed":2.0,"plan":2,"clearance":29.45637942075235},{"t":98.45044293516497,"x":180.85840707997923,"y":-3.2289676251161694,"yaw":18.684280213229,"airYaw":18.494682206981192,"speed":2.0,"plan":2,"clearance":29.929109342428386},{"t":98.699665612951,"x":181.3305834711653,"y":-3.069289110287631,"yaw":18.684280213229,"airYaw":18.501631035890497,"speed":2.0,"plan":2,"clearance":30.401819514593242},{"t":98.94888829073702,"x":181.8027598623514,"y":-2.9096105954590925,"yaw":18.684280213229,"airYaw":18.508325188827786,"speed":2.0,"plan":2,"clearance":30.874510622378242},{"t":99.19811096852304,"x":182.27493625353748,"y":-2.749932080630554,"yaw":18.684280213229,"airYaw":18.51477399962531,"speed":2.0,"plan":2,"clearance":31.347183328590123},{"t":99.44733364630906,"x":182.74711264472356,"y":-2.5902535658020156,"yaw":18.684280213229,"airYaw":18.520986460041776,"speed":2.0,"plan":2,"clearance":31.819838274328525},{"t":99.69655632409508,"x":183.21928903590964,"y":-2.430575050973477,"yaw":18.684280213229,"airYaw":18.526971232297903,"speed":2.0,"plan":2,"clearance":32.292476079595566},{"t":99.9457790018811,"x":183.69146542709572,"y":-2.2708965361449387,"yaw":18.684280213229,"airYaw":18.532736661152654,"speed":2.0,"plan":2,"clearance":32.76509734389634},{"t":100.19500167966713,"x":184.1636418182818,"y":-2.1112180213164002,"yaw":18.684280213229,"airYaw":18.538290785537086,"speed":2.0,"plan":2,"clearance":33.23770264682969},{"t":100.44422435745315,"x":184.63581820946789,"y":-1.9515395064878618,"yaw":18.684280213229,"airYaw":18.543641349761906,"speed":2.0,"plan":2,"clearance":33.710292548669216},{"t":100.69344703523917,"x":185.10799460065397,"y":-1.7918609916593233,"yaw":18.684280213229,"airYaw":18.548795814314396,"speed":2.0,"plan":2,"clearance":34.182867590933526},{"t":100.93447708318777,"x":185.56573255859917,"y":-1.6406727053651076,"yaw":17.871920203958172,"airYaw":18.651558921074383,"speed":2.0,"plan":2,"clearance":34.63514793296165},{"t":101.17550713113637,"x":186.02556803840366,"y":-1.4959893698721118,"yaw":17.059560194687343,"airYaw":18.7218770063917,"speed":2.0,"plan":2,"clearance":35.09285651906889},{"t":101.41653717908497,"x":186.48740860281913,"y":-1.3578400697768904,"yaw":16.247200185416517,"airYaw":18.76088329686962,"speed":2.0,"plan":2,"clearance":35.550741174714},{"t":101.65756722703357,"x":186.95116141153028,"y":-1.2262525761882852,"yaw":15.43484017614569,"airYaw":18.769679681652534,"speed":2.0,"plan":2,"clearance":36.008729339261436},{"t":101.89859727498217,"x":187.41673323981777,"y":-1.101253341144809,"yaw":14.622480166874862,"airYaw":18.74933621512833,"speed":2.0,"plan":2,"clearance":36.466777758599044},{"t":102.13962732293076,"x":187.88403049729854,"y":-0.982867492297193,"yaw":13.810120157604038,"airYaw":18.700890856221335,"speed":2.0,"plan":2,"clearance":36.924868967209655},{"t":102.38065737087936,"x":188.35295924673952,"y":-0.8711188278571641,"yaw":12.997760148333212,"airYaw":18.62534941067366,"speed":2.0,"plan":2,"clearance":37.38300806336601},{"t":102.62168741882796,"x":188.82342522294118,"y":-0.7660298118134721,"yaw":12.185400139062386,"airYaw":18.523685646306923,"speed":2.0,"plan":2,"clearance":37.841219762192374},{"t":102.86271746677656,"x":189.2953338516869,"y":-0.6676215694161224,"yaw":11.37304012979156,"airYaw":18.39684155458019,"speed":2.0,"plan":2,"clearance":38.29954571038404},{"t":103.10374751472516,"x":189.76859026875456,"y":-0.5759138829297277,"yaw":10.560680120520734,"airYaw":18.24572773481172,"speed":2.0,"plan":2,"clearance":38.75623203634989},{"t":103.34477756267376,"x":190.24309933898633,"y":-0.4909251876568286,"yaw":9.748320111249908,"airYaw":18.07122388021628,"speed":2.0,"plan":2,"clearance":39.21139513664618},{"t":103.58580761062235,"x":190.71876567541298,"y":-0.41267256823198434,"yaw":8.935960101979083,"airYaw":17.874179347436787,"speed":2.0,"plan":2,"clearance":39.66700544829568},{"t":103.82683765857095,"x":191.19549365842883,"y":-0.34117175518737786,"yaw":8.123600092708257,"airYaw":17.655413793530236,"speed":2.0,"plan":2,"clearance":40.12314560623001},{"t":104.06786770651955,"x":191.67318745501342,"y":-0.2764371217906258,"yaw":7.311240083437431,"airYaw":17.415717866419403,"speed":2.0,"plan":2,"clearance":40.57990520084997},{"t":104.30889775446815,"x":192.15175103799606,"y":-0.21848168115542937,"yaw":6.498880074166606,"airYaw":17.155853936658072,"speed":2.0,"plan":2,"clearance":41.03737932554265},{"t":104.54992780241675,"x":192.63108820535953,"y":-0.1673170836256466,"yaw":5.68652006489578,"airYaw":16.876556859996303,"speed":2.0,"plan":2,"clearance":41.49566727422999},{"t":104.79095785036534,"x":193.11110259957874,"y":-0.12295361443331165,"yaw":4.874160055624954,"airYaw":16.578534761688715,"speed":2.0,"plan":2,"clearance":41.95487137610509},{"t":105.03198789831394,"x":193.59169772699084,"y":-0.08540019163107254,"yaw":4.061800046354128,"airYaw":16.262469834779875,"speed":2.0,"plan":2,"clearance":42.386361674807965},{"t":105.27521965304469,"x":194.07277697719258,"y":-0.05466436429946242,"yaw":3.2494400370833025,"airYaw":15.929019145741348,"speed":1.963792445035248,"plan":2,"clearance":42.61096721205887},{"t":105.53831795291946,"x":194.55424364246113,"y":-0.030752311029365046,"yaw":2.4370800278124762,"airYaw":15.578815441839737,"speed":1.7006941451604791,"plan":2,"clearance":42.83845967871977},{"t":105.8504011433526,"x":195.0360009371946,"y":-0.01366883867997937,"yaw":1.6247200185416502,"airYaw":15.212467955497738,"speed":1.3886109547273306,"plan":2,"clearance":43.06857180737257},{"t":106.25711587556232,"x":195.51795201736797,"y":-0.003417381412533003,"yaw":0.8123600092708242,"airYaw":14.830563201683386,"speed":0.9818962225176163,"plan":2,"clearance":43.301048070901096},{"t":107.23901209807995,"x":196.00000000000114,"y":6.12496164897891e-14,"yaw":-1.7890620083232284e-15,"airYaw":14.43366576503809,"speed":0.0,"plan":2,"clearance":43.53564386936775}],"events":[{"t":0.0,"kind":"start","message":"校验初始车组与静态障碍"},{"t":16.5,"kind":"change","message":"检测到新增障碍","index":0},{"t":18.5,"kind":"stop","message":"已停稳，重新评估路线"},{"t":19.5,"kind":"replan","message":"已从停车位置生成第 2 条路径"},{"t":107.23901209807995,"kind":"arrived","message":"已抵达目标位姿并停稳"}],"metrics":{"distance":204.4723965712353,"minClearance":4.596270749044082,"duration":107.23901209807995,"replans":1},"checks":[{"name":"任务终态","passed":true,"detail":"期望 arrived，实际 arrived"},{"name":"采样连续","passed":true,"detail":"414 帧，最大采样间隔 1.00 s"},{"name":"起点位姿","passed":true,"detail":"位置误差 0.000 m，航向误差 0.00°"},{"name":"终点位姿","passed":true,"detail":"位置误差 0.000 m，航向误差 0.00°"},{"name":"停车状态","passed":true,"detail":"末速 0.000 m/s"},{"name":"运动一致性","passed":true,"detail":"核对位移、前进速度与相邻帧朝向"},{"name":"路径切换","passed":true,"detail":"停稳后切换路径，共 1 次"},{"name":"车机夹角","passed":true,"detail":"最大 21.47°，限值 32°"},{"name":"障碍注入","passed":true,"detail":"实际 1 / 计划 1"},{"name":"全车组扫掠","passed":true,"detail":"最小间隙下界 4.60 m，要求 1.50 m"}],"passed":true,"diagnosis":"预期到位，记录终态为到位，验收通过。障碍发生变化，本轮记录 1 次计划切换。最小记录净距 4.60 m，出现在 73.53 s。"},{"schema":1,"id":"38e338cbc6804e688d8b73d55734f60e","name":"道路封闭 · 安全停车","created":"2026-12-30T23:03:59.133+00:00","source":"simulation","version":"tow-1-d65427c57","config":{"start":[0.0,0.0,0.0],"goal":[196.0,0.0,0.0],"margin":1.5,"obstacles":[{"x":73.0,"y":49.0,"w":27.0,"h":14.0},{"x":120.0,"y":-65.0,"w":28.0,"h":12.0}],"changes":[{"x":110.0,"y":0.0,"w":8.0,"h":174.0,"at":0.16}]},"expected":"blocked","outcome":"blocked","frames":[{"t":0.0,"x":0.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":0.0,"plan":1,"clearance":55.59},{"t":1.0,"x":0.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.0,"plan":1,"clearance":55.09},{"t":1.4142135623730951,"x":1.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.4142135623730951,"plan":1,"clearance":54.59},{"t":1.7320508075688774,"x":1.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.7320508075688774,"plan":1,"clearance":54.09},{"t":2.0,"x":2.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":53.59},{"t":2.25,"x":2.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":53.09},{"t":2.5,"x":3.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":52.59},{"t":2.75,"x":3.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":52.09},{"t":3.0,"x":4.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":51.59},{"t":3.25,"x":4.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":51.09},{"t":3.5,"x":5.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":50.59},{"t":3.75,"x":5.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":50.09},{"t":4.0,"x":6.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":49.59},{"t":4.25,"x":6.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":49.09},{"t":4.5,"x":7.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":48.58999999999999},{"t":4.75,"x":7.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":48.08999999999999},{"t":5.0,"x":8.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":47.59},{"t":5.25,"x":8.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":47.09},{"t":5.5,"x":9.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":46.59},{"t":5.75,"x":9.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":46.09},{"t":6.0,"x":10.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":45.59},{"t":6.25,"x":10.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":45.09},{"t":6.5,"x":11.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":44.59},{"t":6.75,"x":11.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":44.09},{"t":7.0,"x":12.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":43.59},{"t":7.25,"x":12.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":43.09},{"t":7.5,"x":13.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":42.59},{"t":7.75,"x":13.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":42.09},{"t":8.0,"x":14.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":41.59},{"t":8.25,"x":14.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":41.09},{"t":8.5,"x":15.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":40.59},{"t":8.75,"x":15.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":40.44},{"t":9.0,"x":16.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":39.94},{"t":9.25,"x":16.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":39.44},{"t":9.5,"x":17.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.94},{"t":9.75,"x":17.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":10.0,"x":18.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":10.25,"x":18.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":10.5,"x":19.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":10.75,"x":19.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":11.0,"x":20.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":11.25,"x":20.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":11.5,"x":21.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":11.75,"x":21.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":12.0,"x":22.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":12.25,"x":22.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":12.5,"x":23.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":12.75,"x":23.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":13.0,"x":24.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":13.25,"x":24.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":13.5,"x":25.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":13.75,"x":25.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":14.0,"x":26.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":14.25,"x":26.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":14.5,"x":27.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":14.75,"x":27.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":15.0,"x":28.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":15.25,"x":28.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":15.5,"x":29.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.875},{"t":15.75,"x":29.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":38.44},{"t":16.0,"x":30.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":37.94},{"t":16.25,"x":30.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":37.44},{"t":16.5,"x":31.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":2.0,"plan":1,"clearance":36.94},{"t":16.76794919243112,"x":31.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.7320508075688772,"plan":1,"clearance":36.44},{"t":17.085786437626904,"x":32.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":1.414213562373095,"plan":1,"clearance":35.94},{"t":17.5,"x":32.5,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":0.9999999999999998,"plan":1,"clearance":35.44},{"t":18.5,"x":33.0,"y":0.0,"yaw":0.0,"airYaw":0.0,"speed":0.0,"plan":1,"clearance":35.075}],"events":[{"t":0.0,"kind":"start","message":"校验初始车组与静态障碍"},{"t":16.5,"kind":"change","message":"检测到新增障碍","index":0},{"t":18.5,"kind":"stop","message":"已停稳，重新评估路线"},{"t":18.5,"kind":"blocked","message":"直接路径 tug 与 changes.0 扫掠间隙下界 1.09 m，未找到可行路线，保持停车"}],"metrics":{"distance":33.0,"minClearance":35.075,"duration":18.5,"replans":0},"checks":[{"name":"任务终态","passed":true,"detail":"期望 blocked，实际 blocked"},{"name":"采样连续","passed":true,"detail":"67 帧，最大采样间隔 1.00 s"},{"name":"起点位姿","passed":true,"detail":"位置误差 0.000 m，航向误差 0.00°"},{"name":"停车状态","passed":true,"detail":"末速 0.000 m/s"},{"name":"运动一致性","passed":true,"detail":"核对位移、前进速度与相邻帧朝向"},{"name":"路径切换","passed":true,"detail":"停稳后切换路径，共 0 次"},{"name":"车机夹角","passed":true,"detail":"最大 0.00°，限值 32°"},{"name":"障碍注入","passed":true,"detail":"实际 1 / 计划 1"},{"name":"全车组扫掠","passed":true,"detail":"最小间隙下界 35.08 m，要求 1.50 m"},{"name":"阻断证据","passed":true,"detail":"需有活动障碍和拒绝通行事件"}],"passed":true,"diagnosis":"预期受阻停车，记录终态为受阻停车，验收通过。障碍发生变化，本轮记录 0 次计划切换。最小记录净距 35.08 m，出现在 18.50 s。该场景要求受阻停车，需与到位任务分开统计。"},{"schema":1,"id":"5625e74e40f3441e9569e9ede650abf0","name":"常规牵引 · 指定机位","created":"2026-12-30T23:03:59.175+00:00","source":"simulation","version":"tow-1-d65427c57","config":{"start":[0.0,-20.0,15.0],"goal":[180.0,28.0,-15.0],"margin":1.5,"obstacles":[{"x":52.0,"y":-45.0,"w":18.0,"h":14.0},{"x":92.0,"y":48.0,"w":24.0,"h":10.0},{"x":157.0,"y":-12.0,"w":20.0,"h":14.0}],"changes":[]},"expected":"arrived","outcome":"arrived","frames":[{"t":0.0,"x":0.0,"y":-20.0,"yaw":14.999999999999998,"airYaw":14.999999999999998,"speed":0.0,"plan":1,"clearance":38.78484692310336},{"t":0.9350840571536686,"x":0.42155794872352487,"y":-19.884133908587792,"yaw":15.73674639033056,"airYaw":14.911157052930724,"speed":0.9350840571536686,"plan":1,"clearance":38.33758273810224},{"t":1.3224085555855765,"x":0.8415912062118205,"y":-19.76285687912673,"yaw":16.473492780661125,"airYaw":14.84886213893087,"speed":1.3224085555855765,"plan":1,"clearance":37.91326312811287},{"t":1.6572158520354092,"x":1.319915975618383,"y":-19.621411302465262,"yaw":16.473492780661125,"airYaw":14.90843987211057,"speed":1.6572158520354092,"plan":1,"clearance":37.44216842669614},{"t":1.934932653243767,"x":1.7982407450249454,"y":-19.479965725803794,"yaw":16.473492780661125,"airYaw":14.965833350880846,"speed":1.9349326532437672,"plan":1,"clearance":36.962599943756736},{"t":2.188456685358813,"x":2.276565514431508,"y":-19.338520149142326,"yaw":16.473492780661125,"airYaw":15.02112259623464,"speed":2.0,"plan":1,"clearance":36.48308267521348},{"t":2.437856683446692,"x":2.75489028383807,"y":-19.197074572480858,"yaw":16.473492780661125,"airYaw":15.074384703790832,"speed":2.0,"plan":1,"clearance":36.00361434132702},{"t":2.687256681534571,"x":3.233215053244632,"y":-19.05562899581939,"yaw":16.473492780661125,"airYaw":15.12569395007843,"speed":2.0,"plan":1,"clearance":35.52419277466623},{"t":2.93665667962245,"x":3.7115398226511944,"y":-18.914183419157922,"yaw":16.473492780661125,"airYaw":15.175121895029447,"speed":2.0,"plan":1,"clearance":35.04481591394677},{"t":3.186056677710329,"x":4.189864592057757,"y":-18.772737842496454,"yaw":16.473492780661125,"airYaw":15.222737480808185,"speed":2.0,"plan":1,"clearance":34.56548179823971},{"t":3.435456675798208,"x":4.668189361464319,"y":-18.631292265834986,"yaw":16.473492780661125,"airYaw":15.268607127101198,"speed":2.0,"plan":1,"clearance":34.086188561526825},{"t":3.684856673886087,"x":5.146514130870881,"y":-18.48984668917352,"yaw":16.473492780661125,"airYaw":15.312794822988694,"speed":2.0,"plan":1,"clearance":33.60693442758051},{"t":3.934256671973966,"x":5.624838900277443,"y":-18.34840111251205,"yaw":16.473492780661125,"airYaw":15.355362215514699,"speed":2.0,"plan":1,"clearance":33.127717705147624},{"t":4.183656670061845,"x":6.1031636696840055,"y":-18.206955535850582,"yaw":16.473492780661125,"airYaw":15.396368695069768,"speed":2.0,"plan":1,"clearance":32.648536783417846},{"t":4.4330566681497245,"x":6.581488439090568,"y":-18.065509959189114,"yaw":16.473492780661125,"airYaw":15.435871477696763,"speed":2.0,"plan":1,"clearance":32.169390127758724},{"t":4.682456666237604,"x":7.05981320849713,"y":-17.924064382527646,"yaw":16.473492780661125,"airYaw":15.473925684426717,"speed":2.0,"plan":1,"clearance":31.690276275700597},{"t":4.931856664325483,"x":7.538137977903692,"y":-17.78261880586618,"yaw":16.473492780661125,"airYaw":15.510584417748545,"speed":2.0,"plan":1,"clearance":31.211193833155328},{"t":5.181256662413363,"x":8.016462747310255,"y":-17.64117322920471,"yaw":16.473492780661125,"airYaw":15.545898835313116,"speed":2.0,"plan":1,"clearance":30.732141470854593},{"t":5.430656660501242,"x":8.494787516716817,"y":-17.499727652543243,"yaw":16.473492780661125,"airYaw":15.579918220968997,"speed":2.0,"plan":1,"clearance":30.253117920993745},{"t":5.6800566585891215,"x":8.97311228612338,"y":-17.358282075881775,"yaw":16.473492780661125,"airYaw":15.612690053224,"speed":2.0,"plan":1,"clearance":29.774121974068347},{"t":5.929456656677001,"x":9.451437055529942,"y":-17.216836499220307,"yaw":16.473492780661125,"airYaw":15.644260071223695,"speed":2.0,"plan":1,"clearance":29.29515247589162},{"t":6.17885665476488,"x":9.929761824936504,"y":-17.07539092255884,"yaw":16.473492780661125,"airYaw":15.674672338334958,"speed":2.0,"plan":1,"clearance":28.816208324781414},{"t":6.42825665285276,"x":10.408086594343066,"y":-16.93394534589737,"yaw":16.473492780661125,"airYaw":15.70396930341978,"speed":2.0,"plan":1,"clearance":28.337288468906223},{"t":6.677656650940639,"x":10.886411363749628,"y":-16.792499769235903,"yaw":16.473492780661125,"airYaw":15.732191859881679,"speed":2.0,"plan":1,"clearance":27.858391903780564},{"t":6.927056649028518,"x":11.36473613315619,"y":-16.651054192574435,"yaw":16.473492780661125,"airYaw":15.759379402564303,"speed":2.0,"plan":1,"clearance":27.379517669900448},{"t":7.176456647116398,"x":11.843060902562753,"y":-16.509608615912967,"yaw":16.473492780661125,"airYaw":15.785569882579102,"speed":2.0,"plan":1,"clearance":26.900664850510406},{"t":7.425856645204277,"x":12.321385671969315,"y":-16.3681630392515,"yaw":16.473492780661125,"airYaw":15.810799860136353,"speed":2.0,"plan":1,"clearance":26.421832569494118},{"t":7.6752566432921565,"x":12.799710441375877,"y":-16.22671746259003,"yaw":16.473492780661125,"airYaw":15.835104555451235,"speed":2.0,"plan":1,"clearance":26.037041119597962},{"t":7.924656641380036,"x":13.27803521078244,"y":-16.085271885928563,"yaw":16.473492780661125,"airYaw":15.858517897794242,"speed":2.0,"plan":1,"clearance":26.04511026274336},{"t":8.174056639467915,"x":13.756359980189002,"y":-15.943826309267095,"yaw":16.473492780661125,"airYaw":15.881072572752739,"speed":2.0,"plan":1,"clearance":26.06051417064487},{"t":8.423456637555795,"x":14.234684749595564,"y":-15.802380732605627,"yaw":16.473492780661125,"airYaw":15.90280006776825,"speed":2.0,"plan":1,"clearance":26.075154082831318},{"t":8.672856635643674,"x":14.713009519002126,"y":-15.66093515594416,"yaw":16.473492780661125,"airYaw":15.923730716011695,"speed":2.0,"plan":1,"clearance":26.089065473768112},{"t":8.922256633731553,"x":15.191334288408688,"y":-15.519489579282691,"yaw":16.473492780661125,"airYaw":15.943893738656723,"speed":2.0,"plan":1,"clearance":26.102282232712543},{"t":9.171656631819433,"x":15.66965905781525,"y":-15.378044002621223,"yaw":16.473492780661125,"airYaw":15.963317285609088,"speed":2.0,"plan":1,"clearance":26.11483673301078},{"t":9.421056629907312,"x":16.147983827221815,"y":-15.236598425959755,"yaw":16.473492780661125,"airYaw":15.982028474748038,"speed":2.0,"plan":1,"clearance":26.12675989839516},{"t":9.670456627995192,"x":16.626308596628377,"y":-15.095152849298287,"yaw":16.473492780661125,"airYaw":16.000053429733633,"speed":2.0,"plan":1,"clearance":26.13808126641211},{"t":9.919856626083071,"x":17.10463336603494,"y":-14.95370727263682,"yaw":16.473492780661125,"airYaw":16.017417316432088,"speed":2.0,"plan":1,"clearance":26.14882904910437},{"t":10.16925662417095,"x":17.5829581354415,"y":-14.812261695975351,"yaw":16.473492780661125,"airYaw":16.034144378009298,"speed":2.0,"plan":1,"clearance":26.15903019106672},{"t":10.41865662225883,"x":18.061282904848063,"y":-14.670816119313884,"yaw":16.473492780661125,"airYaw":16.05025796874096,"speed":2.0,"plan":1,"clearance":26.168710424988497},{"t":10.668056620346709,"x":18.539607674254626,"y":-14.529370542652416,"yaw":16.473492780661125,"airYaw":16.065780586585998,"speed":2.0,"plan":1,"clearance":26.177894324791666},{"t":10.917456618434588,"x":19.017932443661188,"y":-14.387924965990948,"yaw":16.473492780661125,"airYaw":16.080733904568238,"speed":2.0,"plan":1,"clearance":26.186605356468416},{"t":11.166856616522468,"x":19.49625721306775,"y":-14.24647938932948,"yaw":16.473492780661125,"airYaw":16.095138801009778,"speed":2.0,"plan":1,"clearance":26.19486592671755},{"t":11.416256614610347,"x":19.974581982474312,"y":-14.105033812668012,"yaw":16.473492780661125,"airYaw":16.1090153886579,"speed":2.0,"plan":1,"clearance":26.20269742947487},{"t":11.665656612698227,"x":20.452906751880874,"y":-13.963588236006544,"yaw":16.473492780661125,"airYaw":16.122383042745785,"speed":2.0,"plan":1,"clearance":26.210120290428474},{"t":11.915056610786106,"x":20.931231521287437,"y":-13.822142659345076,"yaw":16.473492780661125,"airYaw":16.13526042802596,"speed":2.0,"plan":1,"clearance":26.217154009605924},{"t":12.164456608873985,"x":21.409556290694,"y":-13.680697082683608,"yaw":16.473492780661125,"airYaw":16.147665524813977,"speed":2.0,"plan":1,"clearance":26.223817202116454},{"t":12.413856606961865,"x":21.88788106010056,"y":-13.53925150602214,"yaw":16.473492780661125,"airYaw":16.159615654078394,"speed":2.0,"plan":1,"clearance":25.792992496572236},{"t":12.663256605049744,"x":22.366205829507123,"y":-13.397805929360672,"yaw":16.473492780661125,"airYaw":16.171127501611867,"speed":2.0,"plan":1,"clearance":25.31079267744644},{"t":12.912656603137624,"x":22.844530598913686,"y":-13.256360352699204,"yaw":16.473492780661125,"airYaw":16.182217141317004,"speed":2.0,"plan":1,"clearance":24.82873485840119},{"t":13.162056601225503,"x":23.322855368320248,"y":-13.114914776037736,"yaw":16.473492780661125,"airYaw":16.1929000576392,"speed":2.0,"plan":1,"clearance":24.346813840442227},{"t":13.411456599313382,"x":23.80118013772681,"y":-12.973469199376268,"yaw":16.473492780661125,"airYaw":16.20319116717771,"speed":2.0,"plan":1,"clearance":23.865024614581284},{"t":13.660856597401262,"x":24.279504907133372,"y":-12.8320236227148,"yaw":16.473492780661125,"airYaw":16.213104839504954,"speed":2.0,"plan":1,"clearance":23.383362354918297},{"t":13.910256595489141,"x":24.757829676539934,"y":-12.690578046053332,"yaw":16.473492780661125,"airYaw":16.222654917223032,"speed":2.0,"plan":1,"clearance":22.901822411973303},{"t":14.15965659357702,"x":25.236154445946497,"y":-12.549132469391864,"yaw":16.473492780661125,"airYaw":16.23185473528531,"speed":2.0,"plan":1,"clearance":22.420400306259392},{"t":14.4090565916649,"x":25.71447921535306,"y":-12.407686892730396,"yaw":16.473492780661125,"airYaw":16.240717139609984,"speed":2.0,"plan":1,"clearance":21.939091722088023},{"t":14.65845658975278,"x":26.19280398475962,"y":-12.266241316068928,"yaw":16.473492780661125,"airYaw":16.249254505011514,"speed":2.0,"plan":1,"clearance":21.457892501598465},{"t":14.907856587840659,"x":26.671128754166183,"y":-12.12479573940746,"yaw":16.473492780661125,"airYaw":16.257478752474885,"speed":2.0,"plan":1,"clearance":20.976798639003455},{"t":15.157256585928538,"x":27.149453523572745,"y":-11.983350162745992,"yaw":16.473492780661125,"airYaw":16.26540136579676,"speed":2.0,"plan":1,"clearance":20.49580627504322},{"t":15.406656584016417,"x":27.627778292979308,"y":-11.841904586084524,"yaw":16.473492780661125,"airYaw":16.27303340761668,"speed":2.0,"plan":1,"clearance":20.014911691640553},{"t":15.656056582104297,"x":28.10610306238587,"y":-11.700459009423057,"yaw":16.473492780661125,"airYaw":16.28038553486065,"speed":2.0,"plan":1,"clearance":19.53411130674975},{"t":15.905456580192176,"x":28.584427831792432,"y":-11.559013432761589,"yaw":16.473492780661125,"airYaw":16.287468013618632,"speed":2.0,"plan":1,"clearance":19.05340166939234},{"t":16.154856578280054,"x":29.062752601198994,"y":-11.41756785610012,"yaw":16.473492780661125,"airYaw":16.294290733476647,"speed":2.0,"plan":1,"clearance":18.572779454873046},{"t":16.40425657636793,"x":29.541077370605556,"y":-11.276122279438653,"yaw":16.473492780661125,"airYaw":16.30086322132349,"speed":2.0,"plan":1,"clearance":18.092241460169497},{"t":16.65365657445581,"x":30.01940214001212,"y":-11.134676702777185,"yaw":16.473492780661125,"airYaw":16.307194654651294,"speed":2.0,"plan":1,"clearance":17.61178459948936},{"t":16.903056572543687,"x":30.49772690941868,"y":-10.993231126115717,"yaw":16.473492780661125,"airYaw":16.31329387436848,"speed":2.0,"plan":1,"clearance":17.13140589998902},{"t":17.152456570631564,"x":30.976051678825243,"y":-10.851785549454249,"yaw":16.473492780661125,"airYaw":16.319169397142915,"speed":2.0,"plan":1,"clearance":16.651102497647788},{"t":17.40185656871944,"x":31.454376448231805,"y":-10.71033997279278,"yaw":16.473492780661125,"airYaw":16.32482942729258,"speed":2.0,"plan":1,"clearance":16.170871633292343},{"t":17.65125656680732,"x":31.932701217638368,"y":-10.568894396131313,"yaw":16.473492780661125,"airYaw":16.33028186824024,"speed":2.0,"plan":1,"clearance":15.690710648765645},{"t":17.900656564895197,"x":32.41102598704493,"y":-10.427448819469845,"yaw":16.473492780661125,"airYaw":16.33553433354815,"speed":2.0,"plan":1,"clearance":15.210616983235361},{"t":18.150056562983075,"x":32.88935075645149,"y":-10.286003242808377,"yaw":16.473492780661125,"airYaw":16.340594157548114,"speed":2.0,"plan":1,"clearance":14.730588169636714},{"t":18.399456561070952,"x":33.367675525858054,"y":-10.144557666146909,"yaw":16.473492780661125,"airYaw":16.34546840558185,"speed":2.0,"plan":1,"clearance":14.250621831244802},{"t":18.64885655915883,"x":33.846000295264616,"y":-10.003112089485441,"yaw":16.473492780661125,"airYaw":16.350163883865797,"speed":2.0,"plan":1,"clearance":13.770715678371843},{"t":18.898256557246707,"x":34.32432506467118,"y":-9.861666512823973,"yaw":16.473492780661125,"airYaw":16.354687148994216,"speed":2.0,"plan":1,"clearance":13.290867505184712},{"t":19.147656555334585,"x":34.80264983407774,"y":-9.720220936162505,"yaw":16.473492780661125,"airYaw":16.35904451709386,"speed":2.0,"plan":1,"clearance":12.811075186638524},{"t":19.397056553422463,"x":35.2809746034843,"y":-9.578775359501037,"yaw":16.473492780661125,"airYaw":16.3632420726429,"speed":2.0,"plan":1,"clearance":12.331336675521998},{"t":19.64645655151034,"x":35.759299372890865,"y":-9.43732978283957,"yaw":16.473492780661125,"airYaw":16.36728567696649,"speed":2.0,"plan":1,"clearance":11.851649999610517},{"t":19.895856549598218,"x":36.23762414229743,"y":-9.295884206178101,"yaw":16.473492780661125,"airYaw":16.37118097642079,"speed":2.0,"plan":1,"clearance":11.517919301481696},{"t":20.145256547686095,"x":36.71594891170399,"y":-9.154438629516633,"yaw":16.473492780661125,"airYaw":16.374933410276874,"speed":2.0,"plan":1,"clearance":11.5183878028784},{"t":20.394656545773973,"x":37.19427368111055,"y":-9.012993052855165,"yaw":16.473492780661125,"airYaw":16.378548218315526,"speed":2.0,"plan":1,"clearance":11.519253241721701},{"t":20.64405654386185,"x":37.672598450517114,"y":-8.871547476193697,"yaw":16.473492780661125,"airYaw":16.38203044814353,"speed":2.0,"plan":1,"clearance":11.520055641269455},{"t":20.89345654194973,"x":38.150923219923676,"y":-8.73010189953223,"yaw":16.473492780661125,"airYaw":16.38538496224164,"speed":2.0,"plan":1,"clearance":11.5207984656127},{"t":21.142856540037606,"x":38.62924798933024,"y":-8.588656322870762,"yaw":16.473492780661125,"airYaw":16.38861644475412,"speed":2.0,"plan":1,"clearance":11.52148500924266},{"t":21.392256538125483,"x":39.1075727587368,"y":-8.447210746209294,"yaw":16.473492780661125,"airYaw":16.39172940802924,"speed":2.0,"plan":1,"clearance":11.52211840485301},{"t":21.64165653621336,"x":39.58589752814336,"y":-8.305765169547826,"yaw":16.473492780661125,"airYaw":16.394728198919964,"speed":2.0,"plan":1,"clearance":11.52270163079622},{"t":21.89105653430124,"x":40.064222297549925,"y":-8.164319592886358,"yaw":16.473492780661125,"airYaw":16.39761700485356,"speed":2.0,"plan":1,"clearance":11.523237518209363},{"t":22.140456532389116,"x":40.54254706695649,"y":-8.02287401622489,"yaw":16.473492780661125,"airYaw":16.400399859678597,"speed":2.0,"plan":1,"clearance":11.523728757823417},{"t":22.389856530476994,"x":41.02087183636305,"y":-7.881428439563421,"yaw":16.473492780661125,"airYaw":16.40308064929753,"speed":2.0,"plan":1,"clearance":11.524177906469914},{"t":22.63925652856487,"x":41.49919660576961,"y":-7.739982862901952,"yaw":16.473492780661125,"airYaw":16.405663117092715,"speed":2.0,"plan":1,"clearance":11.524587393298109},{"t":22.88865652665275,"x":41.977521375176174,"y":-7.598537286240483,"yaw":16.473492780661125,"airYaw":16.40815086915342,"speed":2.0,"plan":1,"clearance":11.52495952571507},{"t":23.138056524740627,"x":42.455846144582736,"y":-7.457091709579014,"yaw":16.473492780661125,"airYaw":16.41054737931116,"speed":2.0,"plan":1,"clearance":11.5252964950609},{"t":23.387456522828504,"x":42.9341709139893,"y":-7.3156461329175455,"yaw":16.473492780661125,"airYaw":16.41285599399035,"speed":2.0,"plan":1,"clearance":11.525600382030474},{"t":23.636856520916382,"x":43.41249568339586,"y":-7.174200556256077,"yaw":16.473492780661125,"airYaw":16.415079936881046,"speed":2.0,"plan":1,"clearance":11.525873161852772},{"t":23.88625651900426,"x":43.89082045280242,"y":-7.032754979594608,"yaw":16.473492780661125,"airYaw":16.417222313440377,"speed":2.0,"plan":1,"clearance":11.526116709238421},{"t":24.135656517092137,"x":44.369145222208985,"y":-6.891309402933139,"yaw":16.473492780661125,"airYaw":16.419286115228793,"speed":2.0,"plan":1,"clearance":11.52633280310529},{"t":24.385056515180015,"x":44.84746999161555,"y":-6.74986382627167,"yaw":16.473492780661125,"airYaw":16.42127422408738,"speed":2.0,"plan":1,"clearance":11.526523131092208},{"t":24.634456513267892,"x":45.32579476102211,"y":-6.608418249610201,"yaw":16.473492780661125,"airYaw":16.4231894161619,"speed":2.0,"plan":1,"clearance":11.526689293869639},{"t":24.88385651135577,"x":45.80411953042867,"y":-6.4669726729487325,"yaw":16.473492780661125,"airYaw":16.425034365779283,"speed":2.0,"plan":1,"clearance":11.526832809256435},{"t":25.133256509443648,"x":46.282444299835234,"y":-6.325527096287264,"yaw":16.473492780661125,"airYaw":16.426811649181943,"speed":2.0,"plan":1,"clearance":11.526955116151088},{"t":25.382656507531525,"x":46.760769069241796,"y":-6.184081519625795,"yaw":16.473492780661125,"airYaw":16.428523748125123,"speed":2.0,"plan":1,"clearance":11.527057578285522},{"t":25.632056505619403,"x":47.23909383864836,"y":-6.042635942964326,"yaw":16.473492780661125,"airYaw":16.430173053342333,"speed":2.0,"plan":1,"clearance":11.527141487809201},{"t":25.88145650370728,"x":47.71741860805492,"y":-5.901190366302857,"yaw":16.473492780661125,"airYaw":16.431761867883676,"speed":2.0,"plan":1,"clearance":11.527208068711097},{"t":26.130856501795158,"x":48.19574337746148,"y":-5.759744789641388,"yaw":16.473492780661125,"airYaw":16.433292410331724,"speed":2.0,"plan":1,"clearance":11.52725848008645},{"t":26.380256499883036,"x":48.674068146868045,"y":-5.618299212979919,"yaw":16.473492780661125,"airYaw":16.434766817899472,"speed":2.0,"plan":1,"clearance":11.527293819255268},{"t":26.629656497970913,"x":49.15239291627461,"y":-5.476853636318451,"yaw":16.473492780661125,"airYaw":16.43618714941467,"speed":2.0,"plan":1,"clearance":11.527315124739015},{"t":26.87905649605879,"x":49.63071768568117,"y":-5.335408059656982,"yaw":16.473492780661125,"airYaw":16.437555388194692,"speed":2.0,"plan":1,"clearance":11.527319051206023},{"t":27.12845649414667,"x":50.10904245508773,"y":-5.193962482995513,"yaw":16.473492780661125,"airYaw":16.438873444815975,"speed":2.0,"plan":1,"clearance":11.527309597253023},{"t":27.377856492234546,"x":50.587367224494294,"y":-5.052516906334044,"yaw":16.473492780661125,"airYaw":16.440143159781893,"speed":2.0,"plan":1,"clearance":11.527289316046108},{"t":27.627256490322424,"x":51.065691993900856,"y":-4.911071329672575,"yaw":16.473492780661125,"airYaw":16.441366306092757,"speed":2.0,"plan":1,"clearance":11.527259015043743},{"t":27.8766564884103,"x":51.54401676330742,"y":-4.769625753011106,"yaw":16.473492780661125,"airYaw":16.44254459172159,"speed":2.0,"plan":1,"clearance":11.527219457001184},{"t":28.12605648649818,"x":52.02234153271398,"y":-4.6281801763496375,"yaw":16.473492780661125,"airYaw":16.443679661999095,"speed":2.0,"plan":1,"clearance":11.527171362166198},{"t":28.375456484586056,"x":52.50066630212054,"y":-4.486734599688169,"yaw":16.473492780661125,"airYaw":16.44477310191112,"speed":2.0,"plan":1,"clearance":11.527115410373582},{"t":28.624856482673934,"x":52.978991071527105,"y":-4.3452890230267,"yaw":16.473492780661125,"airYaw":16.445826438311915,"speed":2.0,"plan":1,"clearance":11.527052243043144},{"t":28.87425648076181,"x":53.45731584093367,"y":-4.203843446365231,"yaw":16.473492780661125,"airYaw":16.446841142056158,"speed":2.0,"plan":1,"clearance":11.52698246508524},{"t":29.12365647884969,"x":53.93564061034023,"y":-4.062397869703762,"yaw":16.473492780661125,"airYaw":16.447818630052836,"speed":2.0,"plan":1,"clearance":11.52690664671801},{"t":29.373056476937567,"x":54.41396537974679,"y":-3.9209522930422933,"yaw":16.473492780661125,"airYaw":16.44876026724377,"speed":2.0,"plan":1,"clearance":11.526825325200486},{"t":29.622456475025444,"x":54.892290149153354,"y":-3.7795067163808245,"yaw":16.473492780661125,"airYaw":16.44966736850957,"speed":2.0,"plan":1,"clearance":11.526739006484828},{"t":29.871856473113322,"x":55.370614918559916,"y":-3.6380611397193556,"yaw":16.473492780661125,"airYaw":16.450541200505715,"speed":2.0,"plan":1,"clearance":11.526648166791722},{"t":30.1212564712012,"x":55.84893968796648,"y":-3.496615563057887,"yaw":16.473492780661125,"airYaw":16.451382983431273,"speed":2.0,"plan":1,"clearance":11.52655325411228},{"t":30.370656469289077,"x":56.32726445737304,"y":-3.355169986396418,"yaw":16.473492780661125,"airYaw":16.452193892732748,"speed":2.0,"plan":1,"clearance":11.52650672563887},{"t":30.620056467376955,"x":56.8055892267796,"y":-3.213724409734949,"yaw":16.473492780661125,"airYaw":16.452975060745434,"speed":2.0,"plan":1,"clearance":11.637976654844309},{"t":30.869456465464832,"x":57.283913996186165,"y":-3.0722788330734803,"yaw":16.473492780661125,"airYaw":16.453727578274606,"speed":2.0,"plan":1,"clearance":11.779248550774234},{"t":31.11885646355271,"x":57.76223876559273,"y":-2.9308332564120114,"yaw":16.473492780661125,"airYaw":16.45445249611867,"speed":2.0,"plan":1,"clearance":11.920526820574693},{"t":31.368256461640588,"x":58.24056353499929,"y":-2.7893876797505426,"yaw":16.473492780661125,"airYaw":16.455150826536475,"speed":2.0,"plan":1,"clearance":12.06181123019567},{"t":31.617656459728465,"x":58.71888830440585,"y":-2.6479421030890737,"yaw":16.473492780661125,"airYaw":16.45582354466081,"speed":2.0,"plan":1,"clearance":12.203101554191354},{"t":31.867056457816343,"x":59.197213073812414,"y":-2.506496526427605,"yaw":16.473492780661125,"airYaw":16.456471589860055,"speed":2.0,"plan":1,"clearance":12.344397575403129},{"t":32.11645645590422,"x":59.675537843218976,"y":-2.365050949766136,"yaw":16.473492780661125,"airYaw":16.45709586704988,"speed":2.0,"plan":1,"clearance":12.485699084654303},{"t":32.3658564539921,"x":60.15386261262554,"y":-2.223605373104667,"yaw":16.473492780661125,"airYaw":16.45769724795686,"speed":2.0,"plan":1,"clearance":12.627005880456077},{"t":32.61525645207998,"x":60.6321873820321,"y":-2.0821597964431984,"yaw":16.473492780661125,"airYaw":16.458276572335734,"speed":2.0,"plan":1,"clearance":12.768317768724442},{"t":32.864656450167864,"x":61.11051215143866,"y":-1.9407142197817298,"yaw":16.473492780661125,"airYaw":16.45883464914201,"speed":2.0,"plan":1,"clearance":12.909634562507543},{"t":33.114056448255745,"x":61.588836920845225,"y":-1.7992686431202611,"yaw":16.473492780661125,"airYaw":16.45937225766156,"speed":2.0,"plan":1,"clearance":13.05095608172308},{"t":33.363456446343626,"x":62.06716169025179,"y":-1.6578230664587925,"yaw":16.473492780661125,"airYaw":16.459890148598834,"speed":2.0,"plan":1,"clearance":13.192282152905424},{"t":33.61285644443151,"x":62.54548645965835,"y":-1.516377489797324,"yaw":16.473492780661125,"airYaw":16.460389045125076,"speed":2.0,"plan":1,"clearance":13.333612608962133},{"t":33.86225644251939,"x":63.02381122906491,"y":-1.3749319131358553,"yaw":16.473492780661125,"airYaw":16.460869643888184,"speed":2.0,"plan":1,"clearance":13.474947288939333},{"t":34.11165644060727,"x":63.50213599847147,"y":-1.2334863364743867,"yaw":16.473492780661125,"airYaw":16.461332615985473,"speed":2.0,"plan":1,"clearance":13.616286037795929},{"t":34.36105643869515,"x":63.980460767878036,"y":-1.092040759812918,"yaw":16.473492780661125,"airYaw":16.461778607900783,"speed":2.0,"plan":1,"clearance":13.757628706185983},{"t":34.61045643678303,"x":64.4587855372846,"y":-0.9505951831514494,"yaw":16.473492780661125,"airYaw":16.462208242407208,"speed":2.0,"plan":1,"clearance":13.898975150249251},{"t":34.85985643487091,"x":64.93711030669117,"y":-0.8091496064899808,"yaw":16.473492780661125,"airYaw":16.46262211943673,"speed":2.0,"plan":1,"clearance":14.040325231409355},{"t":35.109256432958794,"x":65.41543507609774,"y":-0.6677040298285122,"yaw":16.473492780661125,"airYaw":16.463020816917954,"speed":2.0,"plan":1,"clearance":14.181678816179486},{"t":35.358656431046676,"x":65.8937598455043,"y":-0.5262584531670436,"yaw":16.473492780661125,"airYaw":16.463404891583096,"speed":2.0,"plan":1,"clearance":14.323035775975203},{"t":35.60805642913456,"x":66.37208461491088,"y":-0.38481287650557494,"yaw":16.473492780661125,"airYaw":16.463774879745415,"speed":2.0,"plan":1,"clearance":14.464395986934164},{"t":35.85745642722244,"x":66.85040938431744,"y":-0.24336729984410632,"yaw":16.473492780661125,"airYaw":16.464131298048088,"speed":2.0,"plan":1,"clearance":14.605759329742488},{"t":36.10685642531032,"x":67.32873415372401,"y":-0.1019217231826377,"yaw":16.473492780661125,"airYaw":16.46447464418565,"speed":2.0,"plan":1,"clearance":14.747125689467563},{"t":36.3562564233982,"x":67.80705892313058,"y":0.03952385347883092,"yaw":16.473492780661125,"airYaw":16.46480539759895,"speed":2.0,"plan":1,"clearance":14.888494955396936},{"t":36.60565642148608,"x":68.28538369253715,"y":0.18096943014029954,"yaw":16.473492780661125,"airYaw":16.465124020144657,"speed":2.0,"plan":1,"clearance":15.029867020883206},{"t":36.85505641957396,"x":68.76370846194372,"y":0.32241500680176816,"yaw":16.473492780661125,"airYaw":16.465430956740157,"speed":2.0,"plan":1,"clearance":15.171241783194597},{"t":37.104456417661844,"x":69.24203323135029,"y":0.4638605834632368,"yaw":16.473492780661125,"airYaw":16.46572663598484,"speed":2.0,"plan":1,"clearance":15.312619143371082},{"t":37.353856415749725,"x":69.72035800075686,"y":0.6053061601247054,"yaw":16.473492780661125,"airYaw":16.466011470758588,"speed":2.0,"plan":1,"clearance":15.4539990060857},{"t":37.603256413837606,"x":70.19868277016343,"y":0.746751736786174,"yaw":16.473492780661125,"airYaw":16.466285858798305,"speed":2.0,"plan":1,"clearance":15.59538127951113},{"t":37.85265641192549,"x":70.67700753957,"y":0.8881973134476426,"yaw":16.473492780661125,"airYaw":16.46655018325331,"speed":2.0,"plan":1,"clearance":15.736765875191017},{"t":38.10205641001337,"x":71.15533230897657,"y":1.0296428901091113,"yaw":16.473492780661125,"airYaw":16.46680481322037,"speed":2.0,"plan":1,"clearance":15.878152707916174},{"t":38.35145640810125,"x":71.63365707838314,"y":1.1710884667705799,"yaw":16.473492780661125,"airYaw":16.467050104259066,"speed":2.0,"plan":1,"clearance":16.01954169560524},{"t":38.60085640618913,"x":72.1119818477897,"y":1.3125340434320485,"yaw":16.473492780661125,"airYaw":16.467286398888326,"speed":2.0,"plan":1,"clearance":16.160932759189826},{"t":38.85025640427701,"x":72.59030661719628,"y":1.4539796200935171,"yaw":16.473492780661125,"airYaw":16.467514027064688,"speed":2.0,"plan":1,"clearance":16.302325822503725},{"t":39.09965640236489,"x":73.06863138660285,"y":1.5954251967549857,"yaw":16.473492780661125,"airYaw":16.46773330664304,"speed":2.0,"plan":1,"clearance":16.443720812176448},{"t":39.349056400452774,"x":73.54695615600941,"y":1.7368707734164543,"yaw":16.473492780661125,"airYaw":16.467944543820494,"speed":2.0,"plan":1,"clearance":16.5851176575304},{"t":39.598456398540655,"x":74.02528092541598,"y":1.878316350077923,"yaw":16.473492780661125,"airYaw":16.468148033563917,"speed":2.0,"plan":1,"clearance":16.726516290482063},{"t":39.847856396628536,"x":74.50360569482255,"y":2.019761926739392,"yaw":16.473492780661125,"airYaw":16.468344060021845,"speed":2.0,"plan":1,"clearance":16.86791664544667},{"t":40.09725639471642,"x":74.98193046422912,"y":2.1612075034008607,"yaw":16.473492780661125,"airYaw":16.468532896921236,"speed":2.0,"plan":1,"clearance":17.009318659246453},{"t":40.3466563928043,"x":75.46025523363569,"y":2.3026530800623295,"yaw":16.473492780661125,"airYaw":16.46871480794972,"speed":2.0,"plan":1,"clearance":17.150722271022282},{"t":40.59605639089218,"x":75.93858000304226,"y":2.4440986567237983,"yaw":16.473492780661125,"airYaw":16.468890047123793,"speed":2.0,"plan":1,"clearance":17.292127422148443},{"t":40.84545638898006,"x":76.41690477244883,"y":2.585544233385267,"yaw":16.473492780661125,"airYaw":16.469058859143527,"speed":2.0,"plan":1,"clearance":17.433534056150695},{"t":41.09485638706794,"x":76.8952295418554,"y":2.726989810046736,"yaw":16.473492780661125,"airYaw":16.469221479734248,"speed":2.0,"plan":1,"clearance":17.574942118627252},{"t":41.34425638515582,"x":77.37355431126197,"y":2.868435386708205,"yaw":16.473492780661125,"airYaw":16.469378135975717,"speed":2.0,"plan":1,"clearance":17.716351557172676},{"t":41.593656383243705,"x":77.85187908066854,"y":3.0098809633696737,"yaw":16.473492780661125,"airYaw":16.46952904661922,"speed":2.0,"plan":1,"clearance":17.85776232130458},{"t":41.843056381331586,"x":78.33020385007511,"y":3.1513265400311425,"yaw":16.473492780661125,"airYaw":16.469674422392995,"speed":2.0,"plan":1,"clearance":17.999174362393045},{"t":42.09245637941947,"x":78.80852861948168,"y":3.2927721166926114,"yaw":16.473492780661125,"airYaw":16.469814466296533,"speed":2.0,"plan":1,"clearance":18.140587633592595},{"t":42.34185637750735,"x":79.28685338888825,"y":3.4342176933540802,"yaw":16.473492780661125,"airYaw":16.469949373884013,"speed":2.0,"plan":1,"clearance":18.28200208977667},{"t":42.59125637559523,"x":79.76517815829482,"y":3.575663270015549,"yaw":16.473492780661125,"airYaw":16.470079333537377,"speed":2.0,"plan":1,"clearance":18.42341768747455},{"t":42.84065637368311,"x":80.24350292770139,"y":3.717108846677018,"yaw":16.473492780661125,"airYaw":16.470204526729383,"speed":2.0,"plan":1,"clearance":18.564834384810595},{"t":43.09005637177099,"x":80.72182769710795,"y":3.8585544233384867,"yaw":16.473492780661125,"airYaw":16.470325128277004,"speed":2.0,"plan":1,"clearance":18.706252141445614},{"t":43.33945636985887,"x":81.20015246651452,"y":3.9999999999999556,"yaw":16.473492780661125,"airYaw":16.470441306585556,"speed":2.0,"plan":1,"clearance":18.84767091852055},{"t":43.588856367946754,"x":81.6784772359211,"y":4.141445576661424,"yaw":16.473492780661125,"airYaw":16.47055322388383,"speed":2.0,"plan":1,"clearance":18.989090678602093},{"t":43.838256366034635,"x":82.15680200532766,"y":4.282891153322893,"yaw":16.473492780661125,"airYaw":16.47066103645064,"speed":2.0,"plan":1,"clearance":19.130511385630374},{"t":44.087656364122516,"x":82.63512677473423,"y":4.424336729984362,"yaw":16.473492780661125,"airYaw":16.47076489483305,"speed":2.0,"plan":1,"clearance":19.27193300486857},{"t":44.3370563622104,"x":83.1134515441408,"y":4.565782306645831,"yaw":16.473492780661125,"airYaw":16.47086494405659,"speed":2.0,"plan":1,"clearance":19.413355502854305},{"t":44.58645636029828,"x":83.59177631354737,"y":4.7072278833073,"yaw":16.473492780661125,"airYaw":16.470961323827755,"speed":2.0,"plan":1,"clearance":19.55477884735291},{"t":44.83585635838616,"x":84.07010108295394,"y":4.848673459968769,"yaw":16.473492780661125,"airYaw":16.471054168729108,"speed":2.0,"plan":1,"clearance":19.69620300731235},{"t":45.08525635647404,"x":84.54842585236051,"y":4.9901190366302375,"yaw":16.473492780661125,"airYaw":16.471143608407196,"speed":2.0,"plan":1,"clearance":19.837627952819815},{"t":45.33465635456192,"x":85.02675062176708,"y":5.131564613291706,"yaw":16.473492780661125,"airYaw":16.471229767753588,"speed":2.0,"plan":1,"clearance":19.979053655059936},{"t":45.5840563526498,"x":85.50507539117365,"y":5.273010189953175,"yaw":16.473492780661125,"airYaw":16.471312767079272,"speed":2.0,"plan":1,"clearance":20.12048008627448},{"t":45.833456350737684,"x":85.98340016058022,"y":5.414455766614644,"yaw":16.473492780661125,"airYaw":16.471392722282655,"speed":2.0,"plan":1,"clearance":20.261907219723586},{"t":46.082856348825565,"x":86.46172492998679,"y":5.555901343276113,"yaw":16.473492780661125,"airYaw":16.471469745011397,"speed":2.0,"plan":1,"clearance":20.40333502964837},{"t":46.33225634691345,"x":86.94004969939336,"y":5.697346919937582,"yaw":16.473492780661125,"airYaw":16.471543942818318,"speed":2.0,"plan":1,"clearance":20.54476349123495},{"t":46.58165634500133,"x":87.41837446879993,"y":5.8387924965990505,"yaw":16.473492780661125,"airYaw":16.47161541931158,"speed":2.0,"plan":1,"clearance":20.686192580579736},{"t":46.83105634308921,"x":87.8966992382065,"y":5.980238073260519,"yaw":16.473492780661125,"airYaw":16.47168427429936,"speed":2.0,"plan":1,"clearance":20.827622274656065},{"t":47.08045634117709,"x":88.37502400761306,"y":6.121683649921988,"yaw":16.473492780661125,"airYaw":16.471750603929227,"speed":2.0,"plan":1,"clearance":20.969052551282005},{"t":47.32985633926497,"x":88.85334877701963,"y":6.263129226583457,"yaw":16.473492780661125,"airYaw":16.471814500822394,"speed":2.0,"plan":1,"clearance":21.11048338908935},{"t":47.57925633735285,"x":89.3316735464262,"y":6.404574803244926,"yaw":16.473492780661125,"airYaw":16.471876054203058,"speed":2.0,"plan":1,"clearance":21.251914767493783},{"t":47.82865633544073,"x":89.80999831583277,"y":6.546020379906395,"yaw":16.473492780661125,"airYaw":16.47193535002298,"speed":2.0,"plan":1,"clearance":21.39334666666611},{"t":48.078056333528615,"x":90.28832308523934,"y":6.687465956567864,"yaw":16.473492780661125,"airYaw":16.47199247108153,"speed":2.0,"plan":1,"clearance":21.534779067504513},{"t":48.327456331616496,"x":90.76664785464591,"y":6.828911533229332,"yaw":16.473492780661125,"airYaw":16.472047497141276,"speed":2.0,"plan":1,"clearance":21.676211951607925},{"t":48.57685632970438,"x":91.24497262405248,"y":6.970357109890801,"yaw":16.473492780661125,"airYaw":16.47210050503937,"speed":2.0,"plan":1,"clearance":21.717706605553698},{"t":48.82625632779226,"x":91.72329739345905,"y":7.11180268655227,"yaw":16.473492780661125,"airYaw":16.472151568794864,"speed":2.0,"plan":1,"clearance":21.576273114212302},{"t":49.07565632588014,"x":92.20162216286562,"y":7.253248263213739,"yaw":16.473492780661125,"airYaw":16.47220075971205,"speed":2.0,"plan":1,"clearance":21.43483917963527},{"t":49.32505632396802,"x":92.67994693227219,"y":7.394693839875208,"yaw":16.473492780661125,"airYaw":16.47224814648002,"speed":2.0,"plan":1,"clearance":21.293404818078105},{"t":49.5744563220559,"x":93.15827170167876,"y":7.536139416536677,"yaw":16.473492780661125,"airYaw":16.4722937952686,"speed":2.0,"plan":1,"clearance":21.151970045200187},{"t":49.82385632014378,"x":93.63659647108533,"y":7.6775849931981455,"yaw":16.473492780661125,"airYaw":16.472337769820747,"speed":2.0,"plan":1,"clearance":21.010534876086606},{"t":50.073256318231664,"x":94.1149212404919,"y":7.819030569859614,"yaw":16.473492780661125,"airYaw":16.472380131541534,"speed":2.0,"plan":1,"clearance":20.869099325269243},{"t":50.322656316319545,"x":94.59324600989846,"y":7.960476146521083,"yaw":16.473492780661125,"airYaw":16.472420939583927,"speed":2.0,"plan":1,"clearance":20.727663406747034},{"t":50.572056314407426,"x":95.07157077930503,"y":8.101921723182551,"yaw":16.473492780661125,"airYaw":16.472460250931366,"speed":2.0,"plan":1,"clearance":20.58622713400556},{"t":50.82145631249531,"x":95.5498955487116,"y":8.243367299844019,"yaw":16.473492780661125,"airYaw":16.47249812047734,"speed":2.0,"plan":1,"clearance":20.444790520035806},{"t":51.07085631058319,"x":96.02822031811817,"y":8.384812876505487,"yaw":16.473492780661125,"airYaw":16.472534601102033,"speed":2.0,"plan":1,"clearance":20.303353577352333},{"t":51.32025630867107,"x":96.50654508752474,"y":8.526258453166955,"yaw":16.473492780661125,"airYaw":16.472569743746178,"speed":2.0,"plan":1,"clearance":20.16191631801076},{"t":51.56965630675895,"x":96.98486985693131,"y":8.667704029828423,"yaw":16.473492780661125,"airYaw":16.47260359748218,"speed":2.0,"plan":1,"clearance":20.020478753624577},{"t":51.81905630484683,"x":97.46319462633788,"y":8.80914960648989,"yaw":16.473492780661125,"airYaw":16.47263620958264,"speed":2.0,"plan":1,"clearance":19.87904089538136},{"t":52.06845630293471,"x":97.94151939574445,"y":8.950595183151359,"yaw":16.473492780661125,"airYaw":16.47266762558636,"speed":2.0,"plan":1,"clearance":19.73760275405839},{"t":52.317856301022594,"x":98.41984416515102,"y":9.092040759812827,"yaw":16.473492780661125,"airYaw":16.47269788936196,"speed":2.0,"plan":1,"clearance":19.596164340037706},{"t":52.567256299110475,"x":98.89816893455759,"y":9.233486336474295,"yaw":16.473492780661125,"airYaw":16.47272704316909,"speed":2.0,"plan":1,"clearance":19.45472566332059},{"t":52.81665629719836,"x":99.37649370396416,"y":9.374931913135763,"yaw":16.473492780661125,"airYaw":16.47275512771748,"speed":2.0,"plan":1,"clearance":19.31328673354153},{"t":53.06605629528624,"x":99.85481847337073,"y":9.51637748979723,"yaw":16.473492780661125,"airYaw":16.472782182223764,"speed":2.0,"plan":1,"clearance":19.171847559981693},{"t":53.31545629337412,"x":100.3331432427773,"y":9.657823066458699,"yaw":16.473492780661125,"airYaw":16.472808244466247,"speed":2.0,"plan":1,"clearance":19.030408151581845},{"t":53.564856291462,"x":100.81146801218387,"y":9.799268643120167,"yaw":16.473492780661125,"airYaw":16.472833350837675,"speed":2.0,"plan":1,"clearance":18.88896851695485},{"t":53.81425628954988,"x":101.28979278159044,"y":9.940714219781634,"yaw":16.473492780661125,"airYaw":16.472857536396013,"speed":2.0,"plan":1,"clearance":18.747528664397734},{"t":54.06365628763776,"x":101.768117550997,"y":10.082159796443102,"yaw":16.473492780661125,"airYaw":16.47288083491344,"speed":2.0,"plan":1,"clearance":18.606088601903192},{"t":54.313056285725644,"x":102.24644232040357,"y":10.22360537310457,"yaw":16.473492780661125,"airYaw":16.472903278923486,"speed":2.0,"plan":1,"clearance":18.46464833717081},{"t":54.562456283813525,"x":102.72476708981014,"y":10.365050949766038,"yaw":16.473492780661125,"airYaw":16.47292489976646,"speed":2.0,"plan":1,"clearance":18.323207877617794},{"t":54.811856281901406,"x":103.20309185921671,"y":10.506496526427506,"yaw":16.473492780661125,"airYaw":16.47294572763323,"speed":2.0,"plan":1,"clearance":18.181767230389315},{"t":55.06125627998929,"x":103.68141662862328,"y":10.647942103088974,"yaw":16.473492780661125,"airYaw":16.47296579160737,"speed":2.0,"plan":1,"clearance":18.04032640236851},{"t":55.31065627807717,"x":104.15974139802985,"y":10.789387679750442,"yaw":16.473492780661125,"airYaw":16.47298511970575,"speed":2.0,"plan":1,"clearance":17.898885400186053},{"t":55.56005627616505,"x":104.63806616743642,"y":10.93083325641191,"yaw":16.473492780661125,"airYaw":16.473003738917708,"speed":2.0,"plan":1,"clearance":17.75744423022947},{"t":55.80945627425293,"x":105.11639093684299,"y":11.072278833073378,"yaw":16.473492780661125,"airYaw":16.473021675242688,"speed":2.0,"plan":1,"clearance":17.616002898652003},{"t":56.05885627234081,"x":105.59471570624956,"y":11.213724409734846,"yaw":16.473492780661125,"airYaw":16.47303895372658,"speed":2.0,"plan":1,"clearance":17.474561411381217},{"t":56.30825627042869,"x":106.07304047565613,"y":11.355169986396314,"yaw":16.473492780661125,"airYaw":16.473055598496668,"speed":2.0,"plan":1,"clearance":17.333119774127308},{"t":56.557656268516574,"x":106.5513652450627,"y":11.496615563057782,"yaw":16.473492780661125,"airYaw":16.473071632795342,"speed":2.0,"plan":1,"clearance":17.191677992391025},{"t":56.807056266604455,"x":107.02969001446927,"y":11.63806113971925,"yaw":16.473492780661125,"airYaw":16.473087079012533,"speed":2.0,"plan":1,"clearance":17.0502360714714},{"t":57.056456264692336,"x":107.50801478387584,"y":11.779506716380718,"yaw":16.473492780661125,"airYaw":16.473101958717002,"speed":2.0,"plan":1,"clearance":16.908794016473085},{"t":57.30585626278022,"x":107.9863395532824,"y":11.920952293042186,"yaw":16.473492780661125,"airYaw":16.47311629268643,"speed":2.0,"plan":1,"clearance":16.767351832313555},{"t":57.5552562608681,"x":108.46466432268898,"y":12.062397869703654,"yaw":16.473492780661125,"airYaw":16.473130100936455,"speed":2.0,"plan":1,"clearance":16.625909523729916},{"t":57.80465625895598,"x":108.94298909209554,"y":12.203843446365122,"yaw":16.473492780661125,"airYaw":16.473143402748608,"speed":2.0,"plan":1,"clearance":16.484467095285535},{"t":58.05405625704386,"x":109.42131386150211,"y":12.34528902302659,"yaw":16.473492780661125,"airYaw":16.473156216697245,"speed":2.0,"plan":1,"clearance":16.343024551376423},{"t":58.30345625513174,"x":109.89963863090868,"y":12.486734599688058,"yaw":16.473492780661125,"airYaw":16.47316856067547,"speed":2.0,"plan":1,"clearance":16.201581896237386},{"t":58.55285625321962,"x":110.37796340031525,"y":12.628180176349526,"yaw":16.473492780661125,"airYaw":16.47318045192015,"speed":2.0,"plan":1,"clearance":16.060139133947857},{"t":58.802256251307504,"x":110.85628816972182,"y":12.769625753010994,"yaw":16.473492780661125,"airYaw":16.473191907035943,"speed":2.0,"plan":1,"clearance":15.918696268437717},{"t":59.051656249395386,"x":111.33461293912839,"y":12.911071329672462,"yaw":16.473492780661125,"airYaw":16.473202942018524,"speed":2.0,"plan":1,"clearance":15.77725330349268},{"t":59.30105624748327,"x":111.81293770853496,"y":13.05251690633393,"yaw":16.473492780661125,"airYaw":16.473213572276894,"speed":2.0,"plan":1,"clearance":15.63581024275962},{"t":59.55045624557115,"x":112.29126247794153,"y":13.193962482995397,"yaw":16.473492780661125,"airYaw":16.473223812654908,"speed":2.0,"plan":1,"clearance":15.494367089751687},{"t":59.79985624365903,"x":112.7695872473481,"y":13.335408059656865,"yaw":16.473492780661125,"airYaw":16.473233677452,"speed":2.0,"plan":1,"clearance":15.352923847853141},{"t":60.04925624174691,"x":113.24791201675467,"y":13.476853636318333,"yaw":16.473492780661125,"airYaw":16.473243180443156,"speed":2.0,"plan":1,"clearance":15.21148052032415},{"t":60.29865623983479,"x":113.72623678616124,"y":13.618299212979801,"yaw":16.473492780661125,"airYaw":16.473252334898138,"speed":2.0,"plan":1,"clearance":15.070037110305313},{"t":60.54805623792267,"x":114.2045615555678,"y":13.75974478964127,"yaw":16.473492780661125,"airYaw":16.473261153600024,"speed":2.0,"plan":1,"clearance":14.928593620822035},{"t":60.797456236010554,"x":114.68288632497438,"y":13.901190366302737,"yaw":16.473492780661125,"airYaw":16.473269648863056,"speed":2.0,"plan":1,"clearance":14.787150054788764},{"t":61.046856234098435,"x":115.16121109438095,"y":14.042635942964205,"yaw":16.473492780661125,"airYaw":16.47327783254982,"speed":2.0,"plan":1,"clearance":14.645706415013054},{"t":61.296256232186316,"x":115.63953586378751,"y":14.184081519625673,"yaw":16.473492780661125,"airYaw":16.47328571608784,"speed":2.0,"plan":1,"clearance":14.504262704199501},{"t":61.5456562302742,"x":116.11786063319408,"y":14.325527096287141,"yaw":16.473492780661125,"airYaw":16.473293310485516,"speed":2.0,"plan":1,"clearance":14.3628189249535},{"t":61.79505622836208,"x":116.59618540260065,"y":14.466972672948609,"yaw":16.473492780661125,"airYaw":16.473300626347488,"speed":2.0,"plan":1,"clearance":14.221375079784893},{"t":62.04445622644996,"x":117.07451017200722,"y":14.608418249610077,"yaw":16.473492780661125,"airYaw":16.473307673889465,"speed":2.0,"plan":1,"clearance":14.079931171111465},{"t":62.29385622453784,"x":117.55283494141379,"y":14.749863826271545,"yaw":16.473492780661125,"airYaw":16.47331446295248,"speed":2.0,"plan":1,"clearance":13.93848720126235},{"t":62.54325622262572,"x":118.03115971082036,"y":14.891309402933013,"yaw":16.473492780661125,"airYaw":16.47332100301663,"speed":2.0,"plan":1,"clearance":13.797043172481215},{"t":62.7926562207136,"x":118.50948448022693,"y":15.03275497959448,"yaw":16.473492780661125,"airYaw":16.473327303214308,"speed":2.0,"plan":1,"clearance":13.655599086929486},{"t":63.042056218801484,"x":118.9878092496335,"y":15.174200556255949,"yaw":16.473492780661125,"airYaw":16.47333337234297,"speed":2.0,"plan":1,"clearance":13.514154946689283},{"t":63.291456216889365,"x":119.46613401904007,"y":15.315646132917417,"yaw":16.473492780661125,"airYaw":16.473339218877417,"speed":2.0,"plan":1,"clearance":13.372710753766379},{"t":63.54085621497725,"x":119.94445878844664,"y":15.457091709578885,"yaw":16.473492780661125,"airYaw":16.47334485098162,"speed":2.0,"plan":1,"clearance":13.231266510092972},{"t":63.79025621306513,"x":120.42278355785321,"y":15.598537286240353,"yaw":16.473492780661125,"airYaw":16.473350276520115,"speed":2.0,"plan":1,"clearance":13.089822217530406},{"t":64.039656211153,"x":120.90110832725978,"y":15.73998286290182,"yaw":16.473492780661125,"airYaw":16.473355503069016,"speed":2.0,"plan":1,"clearance":13.008980927983844},{"t":64.28905620924088,"x":121.37943309666635,"y":15.881428439563289,"yaw":16.473492780661125,"airYaw":16.473360537926546,"speed":2.0,"plan":1,"clearance":13.008980390512072},{"t":64.53845620732876,"x":121.85775786607292,"y":16.02287401622476,"yaw":16.473492780661125,"airYaw":16.473365388123273,"speed":2.0,"plan":1,"clearance":13.008979915378927},{"t":64.78785620541665,"x":122.33608263547949,"y":16.164319592886226,"yaw":16.473492780661125,"airYaw":16.473370060431904,"speed":2.0,"plan":1,"clearance":13.008979498734645},{"t":65.03725620350453,"x":122.81440740488605,"y":16.305765169547694,"yaw":16.473492780661125,"airYaw":16.473374561376747,"speed":2.0,"plan":1,"clearance":13.008979136928057},{"t":65.28665620159241,"x":123.29273217429262,"y":16.447210746209162,"yaw":16.473492780661125,"airYaw":16.47337889724282,"speed":2.0,"plan":1,"clearance":13.008978826497119},{"t":65.53605619968029,"x":123.7710569436992,"y":16.58865632287063,"yaw":16.473492780661125,"airYaw":16.47338307408463,"speed":2.0,"plan":1,"clearance":13.008978564159957},{"t":65.78545619776817,"x":124.24938171310576,"y":16.730101899532098,"yaw":16.473492780661125,"airYaw":16.473387097734623,"speed":2.0,"plan":1,"clearance":13.008978346806362},{"t":66.03485619585605,"x":124.72770648251233,"y":16.871547476193566,"yaw":16.473492780661125,"airYaw":16.47339097381134,"speed":2.0,"plan":1,"clearance":13.008978171489524},{"t":66.28425619394393,"x":125.2060312519189,"y":17.012993052855034,"yaw":16.473492780661125,"airYaw":16.47339470772724,"speed":2.0,"plan":1,"clearance":13.00897803541832},{"t":66.53365619203181,"x":125.68435602132547,"y":17.154438629516502,"yaw":16.473492780661125,"airYaw":16.47339830469629,"speed":2.0,"plan":1,"clearance":13.008977935949794},{"t":66.7830561901197,"x":126.16268079073204,"y":17.29588420617797,"yaw":16.473492780661125,"airYaw":16.47340176974121,"speed":2.0,"plan":1,"clearance":13.008977870582086},{"t":67.03245618820758,"x":126.64100556013861,"y":17.437329782839438,"yaw":16.473492780661125,"airYaw":16.47340510770051,"speed":2.0,"plan":1,"clearance":13.00897783694758},{"t":67.28185618629546,"x":127.11933032954518,"y":17.578775359500906,"yaw":16.473492780661125,"airYaw":16.473408323235248,"speed":2.0,"plan":1,"clearance":13.00897783280652},{"t":67.53125618438334,"x":127.59765509895175,"y":17.720220936162374,"yaw":16.473492780661125,"airYaw":16.47341142083552,"speed":2.0,"plan":1,"clearance":13.008977850082655},{"t":67.78065618247122,"x":128.0759798683583,"y":17.86166651282384,"yaw":16.473492780661125,"airYaw":16.473414404826748,"speed":2.0,"plan":1,"clearance":13.00897788591929},{"t":68.0300561805591,"x":128.55430463776486,"y":18.00311208948531,"yaw":16.473492780661125,"airYaw":16.47341727937571,"speed":2.0,"plan":1,"clearance":13.008977946181028},{"t":68.27945617864698,"x":129.0326294071714,"y":18.144557666146778,"yaw":16.473492780661125,"airYaw":16.47342004849636,"speed":2.0,"plan":1,"clearance":13.00897802902802},{"t":68.52885617673486,"x":129.51095417657797,"y":18.286003242808246,"yaw":16.473492780661125,"airYaw":16.473422716055445,"speed":2.0,"plan":1,"clearance":13.008978132722486},{"t":68.77825617482274,"x":129.98927894598452,"y":18.427448819469713,"yaw":16.473492780661125,"airYaw":16.473425285777875,"speed":2.0,"plan":1,"clearance":13.008978255623795},{"t":69.02765617291062,"x":130.46760371539108,"y":18.56889439613118,"yaw":16.473492780661125,"airYaw":16.47342776125196,"speed":2.0,"plan":1,"clearance":13.008978396183554},{"t":69.2770561709985,"x":130.94592848479763,"y":18.71033997279265,"yaw":16.473492780661125,"airYaw":16.473430145934387,"speed":2.0,"plan":1,"clearance":13.008978552941166},{"t":69.52645616908639,"x":131.4242532542042,"y":18.851785549454117,"yaw":16.473492780661125,"airYaw":16.473432443155083,"speed":2.0,"plan":1,"clearance":13.008978724519388},{"t":69.77585616717427,"x":131.90257802361074,"y":18.993231126115585,"yaw":16.473492780661125,"airYaw":16.47343465612183,"speed":2.0,"plan":1,"clearance":13.008978909620215},{"t":70.02525616526215,"x":132.3809027930173,"y":19.134676702777053,"yaw":16.473492780661125,"airYaw":16.47343678792477,"speed":2.0,"plan":1,"clearance":13.008979107020949},{"t":70.27465616335003,"x":132.85922756242385,"y":19.27612227943852,"yaw":16.473492780661125,"airYaw":16.473438841540702,"speed":2.0,"plan":1,"clearance":13.008979315570345},{"t":70.52405616143791,"x":133.3375523318304,"y":19.41756785609999,"yaw":16.473492780661125,"airYaw":16.47344081983725,"speed":2.0,"plan":1,"clearance":13.00897953418508},{"t":70.7734561595258,"x":133.81587710123696,"y":19.559013432761457,"yaw":16.473492780661125,"airYaw":16.473442725576863,"speed":2.0,"plan":1,"clearance":13.008979761846318},{"t":71.02285615761367,"x":134.29420187064352,"y":19.700459009422925,"yaw":16.473492780661125,"airYaw":16.473444561420674,"speed":2.0,"plan":1,"clearance":13.008979997596388},{"t":71.27225615570156,"x":134.77252664005007,"y":19.841904586084393,"yaw":16.473492780661125,"airYaw":16.473446329932216,"speed":2.0,"plan":1,"clearance":13.008980240535708},{"t":71.52165615378944,"x":135.25085140945663,"y":19.98335016274586,"yaw":16.473492780661125,"airYaw":16.473448033580993,"speed":2.0,"plan":1,"clearance":13.008980489819807},{"t":71.77105615187732,"x":135.72917617886318,"y":20.12479573940733,"yaw":16.473492780661125,"airYaw":16.47344967474595,"speed":2.0,"plan":1,"clearance":13.008980744656483},{"t":72.0204561499652,"x":136.20750094826974,"y":20.266241316068797,"yaw":16.473492780661125,"airYaw":16.473451255718768,"speed":2.0,"plan":1,"clearance":13.008981004303125},{"t":72.26985614805308,"x":136.6858257176763,"y":20.407686892730265,"yaw":16.473492780661125,"airYaw":16.473452778707085,"speed":2.0,"plan":1,"clearance":13.008981268064089},{"t":72.51925614614096,"x":137.16415048708285,"y":20.549132469391733,"yaw":16.473492780661125,"airYaw":16.473454245837566,"speed":2.0,"plan":1,"clearance":13.008981535288333},{"t":72.76865614422884,"x":137.6424752564894,"y":20.6905780460532,"yaw":16.473492780661125,"airYaw":16.473455659158876,"speed":2.0,"plan":1,"clearance":13.008981805367007},{"t":73.01805614231672,"x":138.12080002589596,"y":20.83202362271467,"yaw":16.473492780661125,"airYaw":16.473457020644553,"speed":2.0,"plan":1,"clearance":13.00898207773125},{"t":73.2674561404046,"x":138.59912479530252,"y":20.973469199376137,"yaw":16.473492780661125,"airYaw":16.47345833219574,"speed":2.0,"plan":1,"clearance":12.976059579274},{"t":73.51685613849249,"x":139.07744956470907,"y":21.114914776037605,"yaw":16.473492780661125,"airYaw":16.47345959564386,"speed":2.0,"plan":1,"clearance":12.497734384203282},{"t":73.76625613658037,"x":139.55577433411563,"y":21.256360352699073,"yaw":16.473492780661125,"airYaw":16.47346081275316,"speed":2.0,"plan":1,"clearance":12.019409204744413},{"t":74.01565613466825,"x":140.03409910352218,"y":21.39780592936054,"yaw":16.473492780661125,"airYaw":16.473461985223185,"speed":2.0,"plan":1,"clearance":11.541084040324813},{"t":74.26505613275613,"x":140.51242387292874,"y":21.53925150602201,"yaw":16.473492780661125,"airYaw":16.473463114691153,"speed":2.0,"plan":1,"clearance":11.062758890392901},{"t":74.51445613084401,"x":140.9907486423353,"y":21.680697082683476,"yaw":16.473492780661125,"airYaw":16.473464202734217,"speed":2.0,"plan":1,"clearance":10.584433754417315},{"t":74.76385612893189,"x":141.46907341174185,"y":21.822142659344944,"yaw":16.473492780661125,"airYaw":16.47346525087171,"speed":2.0,"plan":1,"clearance":10.106108631886185},{"t":75.01325612701977,"x":141.9473981811484,"y":21.963588236006412,"yaw":16.473492780661125,"airYaw":16.47346626056721,"speed":2.0,"plan":1,"clearance":9.627783522306416},{"t":75.26265612510765,"x":142.42572295055496,"y":22.10503381266788,"yaw":16.473492780661125,"airYaw":16.473467233230647,"speed":2.0,"plan":1,"clearance":9.364836244313512},{"t":75.51205612319553,"x":142.9040477199615,"y":22.246479389329348,"yaw":16.473492780661125,"airYaw":16.473468170220222,"speed":2.0,"plan":1,"clearance":9.364836347155716},{"t":75.76145612128342,"x":143.38237248936807,"y":22.387924965990816,"yaw":16.473492780661125,"airYaw":16.473469072844324,"speed":2.0,"plan":1,"clearance":9.36483653577682},{"t":76.0108561193713,"x":143.86069725877462,"y":22.529370542652284,"yaw":16.473492780661125,"airYaw":16.473469942363366,"speed":2.0,"plan":1,"clearance":9.364836709694035},{"t":76.26025611745918,"x":144.33902202818118,"y":22.670816119313752,"yaw":16.473492780661125,"airYaw":16.473470779991512,"speed":2.0,"plan":1,"clearance":9.36483686973221},{"t":76.50965611554706,"x":144.81734679758773,"y":22.81226169597522,"yaw":16.473492780661125,"airYaw":16.47347158689842,"speed":2.0,"plan":1,"clearance":9.364837016675455},{"t":76.75905611363494,"x":145.2956715669943,"y":22.953707272636688,"yaw":16.473492780661125,"airYaw":16.473472364210828,"speed":2.0,"plan":1,"clearance":9.364837151269072},{"t":77.00845611172282,"x":145.77399633640084,"y":23.095152849298156,"yaw":16.473492780661125,"airYaw":16.473473113014162,"speed":2.0,"plan":1,"clearance":9.364837274221255},{"t":77.2578561098107,"x":146.2523211058074,"y":23.236598425959624,"yaw":16.473492780661125,"airYaw":16.47347383435403,"speed":2.0,"plan":1,"clearance":9.364837386204886},{"t":77.50725610789858,"x":146.73064587521395,"y":23.378044002621092,"yaw":16.473492780661125,"airYaw":16.4734745292377,"speed":2.0,"plan":1,"clearance":9.364837487859166},{"t":77.75665610598647,"x":147.2089706446205,"y":23.51948957928256,"yaw":16.473492780661125,"airYaw":16.473475198635487,"speed":2.0,"plan":1,"clearance":9.364837579791132},{"t":78.00605610407435,"x":147.68729541402706,"y":23.660935155944028,"yaw":16.473492780661125,"airYaw":16.473475843482127,"speed":2.0,"plan":1,"clearance":9.364837662577232},{"t":78.25545610216223,"x":148.16562018343362,"y":23.802380732605496,"yaw":16.473492780661125,"airYaw":16.47347646467807,"speed":2.0,"plan":1,"clearance":9.364837736764628},{"t":78.50485610025011,"x":148.64394495284017,"y":23.943826309266964,"yaw":16.473492780661125,"airYaw":16.473477063090737,"speed":2.0,"plan":1,"clearance":9.36483780287275},{"t":78.75425609833799,"x":149.12226972224673,"y":24.08527188592843,"yaw":16.473492780661125,"airYaw":16.473477639555743,"speed":2.0,"plan":1,"clearance":9.364837861394417},{"t":79.00365609642587,"x":149.60059449165328,"y":24.2267174625899,"yaw":16.473492780661125,"airYaw":16.473478194878044,"speed":2.0,"plan":1,"clearance":9.364837912797187},{"t":79.25305609451375,"x":150.07891926105984,"y":24.368163039251368,"yaw":16.473492780661125,"airYaw":16.473478729833083,"speed":2.0,"plan":1,"clearance":9.36483795752455},{"t":79.50245609260163,"x":150.5572440304664,"y":24.509608615912835,"yaw":16.473492780661125,"airYaw":16.47347924516786,"speed":2.0,"plan":1,"clearance":9.36483799599701},{"t":79.75185609068951,"x":151.03556879987295,"y":24.651054192574303,"yaw":16.473492780661125,"airYaw":16.473479741601977,"speed":2.0,"plan":1,"clearance":9.364838028613216},{"t":80.0012560887774,"x":151.5138935692795,"y":24.79249976923577,"yaw":16.473492780661125,"airYaw":16.473480219828645,"speed":2.0,"plan":1,"clearance":9.364838055750988},{"t":80.25065608686528,"x":151.99221833868606,"y":24.93394534589724,"yaw":16.473492780661125,"airYaw":16.473480680515642,"speed":2.0,"plan":1,"clearance":9.364838077768317},{"t":80.50005608495316,"x":152.4705431080926,"y":25.075390922558707,"yaw":16.473492780661125,"airYaw":16.473481124306268,"speed":2.0,"plan":1,"clearance":9.364838095004298},{"t":80.74945608304104,"x":152.94886787749917,"y":25.216836499220175,"yaw":16.473492780661125,"airYaw":16.47348155182022,"speed":2.0,"plan":1,"clearance":9.364838107780042},{"t":80.99885608112892,"x":153.42719264690572,"y":25.358282075881643,"yaw":16.473492780661125,"airYaw":16.47348196365447,"speed":2.0,"plan":1,"clearance":9.364838116399525},{"t":81.2482560792168,"x":153.90551741631228,"y":25.49972765254311,"yaw":16.473492780661125,"airYaw":16.473482360384097,"speed":2.0,"plan":1,"clearance":9.364838121043439},{"t":81.49765607730468,"x":154.38384218571883,"y":25.64117322920458,"yaw":16.473492780661125,"airYaw":16.473482742563075,"speed":2.0,"plan":1,"clearance":9.364838120538323},{"t":81.74705607539256,"x":154.8621669551254,"y":25.782618805866047,"yaw":16.473492780661125,"airYaw":16.473483110725084,"speed":2.0,"plan":1,"clearance":9.36483811681612},{"t":81.99645607348045,"x":155.34049172453194,"y":25.924064382527515,"yaw":16.473492780661125,"airYaw":16.473483465384206,"speed":2.0,"plan":1,"clearance":9.364838110113496},{"t":82.24585607156833,"x":155.8188164939385,"y":26.065509959188983,"yaw":16.473492780661125,"airYaw":16.473483807035684,"speed":2.0,"plan":1,"clearance":9.364838100654058},{"t":82.49525606965621,"x":156.29714126334505,"y":26.20695553585045,"yaw":16.473492780661125,"airYaw":16.473484136156593,"speed":2.0,"plan":1,"clearance":9.364838088649066},{"t":82.74465606774409,"x":156.7754660327516,"y":26.34840111251192,"yaw":16.473492780661125,"airYaw":16.473484453206506,"speed":2.0,"plan":1,"clearance":9.364838074297959},{"t":82.99405606583197,"x":157.25379080215816,"y":26.489846689173387,"yaw":16.473492780661125,"airYaw":16.47348475862815,"speed":2.0,"plan":1,"clearance":9.364838057788976},{"t":83.24345606391985,"x":157.73211557156472,"y":26.631292265834855,"yaw":16.473492780661125,"airYaw":16.473485052848,"speed":2.0,"plan":1,"clearance":9.364838039299716},{"t":83.49285606200773,"x":158.21044034097127,"y":26.772737842496323,"yaw":16.473492780661125,"airYaw":16.473485336276912,"speed":2.0,"plan":1,"clearance":9.364838018997641},{"t":83.74225606009561,"x":158.68876511037783,"y":26.91418341915779,"yaw":16.473492780661125,"airYaw":16.47348560931065,"speed":2.0,"plan":1,"clearance":9.364837997040608},{"t":83.9916560581835,"x":159.16708987978438,"y":27.05562899581926,"yaw":16.473492780661125,"airYaw":16.47348587233047,"speed":2.0,"plan":1,"clearance":9.364837973577309},{"t":84.24105605627138,"x":159.64541464919094,"y":27.197074572480727,"yaw":16.473492780661125,"airYaw":16.473486125703655,"speed":2.0,"plan":1,"clearance":9.364837948747773},{"t":84.49045605435926,"x":160.1237394185975,"y":27.338520149142195,"yaw":16.473492780661125,"airYaw":16.473486369784005,"speed":2.0,"plan":1,"clearance":9.364837922683787},{"t":84.73985605244714,"x":160.60206418800405,"y":27.479965725803662,"yaw":16.473492780661125,"airYaw":16.47348660491235,"speed":2.0,"plan":1,"clearance":9.364837909901407},{"t":84.98925605053502,"x":161.0803889574106,"y":27.62141130246513,"yaw":16.473492780661125,"airYaw":16.473486831417016,"speed":2.0,"plan":1,"clearance":9.468379725318911},{"t":85.2386560486229,"x":161.55871372681716,"y":27.7628568791266,"yaw":16.473492780661125,"airYaw":16.473487049614292,"speed":2.0,"plan":1,"clearance":9.609825251652332},{"t":85.48440057455886,"x":162.0310227006591,"y":27.89881908467775,"yaw":15.645242970643729,"airYaw":16.57336443970071,"speed":2.0,"plan":1,"clearance":9.72985841621143},{"t":85.73014510049482,"x":162.50524768542743,"y":28.02793977214274,"yaw":14.816993160626332,"airYaw":16.639688696143875,"speed":2.0,"plan":1,"clearance":9.86592592730283},{"t":85.97588962643079,"x":162.98128958553997,"y":28.150191960046303,"yaw":13.988743350608933,"airYaw":16.673656241566075,"speed":2.0,"plan":1,"clearance":10.00289537616472},{"t":86.22163415236675,"x":163.45904892574603,"y":28.265550102176988,"yaw":13.160493540591537,"airYaw":16.676429490583836,"speed":2.0,"plan":1,"clearance":10.140424096231726},{"t":86.46737867830271,"x":163.9384258719131,"y":28.373990092925382,"yaw":12.33224373057414,"airYaw":16.649136351549906,"speed":2.0,"plan":1,"clearance":10.278201133840128},{"t":86.71312320423867,"x":164.41932025188848,"y":28.4754892723213,"yaw":11.503993920556743,"airYaw":16.592869986938645,"speed":2.0,"plan":1,"clearance":10.415944860930104},{"t":86.95886773017463,"x":164.9016315764317,"y":28.570026430768884,"yaw":10.675744110539345,"airYaw":16.508688794668974,"speed":2.0,"plan":1,"clearance":10.553400695807724},{"t":87.2046122561106,"x":165.3852590602129,"y":28.657581813478615,"yaw":9.847494300521948,"airYaw":16.39761657679919,"speed":2.0,"plan":1,"clearance":10.69033893936294},{"t":87.45035678204655,"x":165.87010164287332,"y":28.738137124595358,"yaw":9.019244490504551,"airYaw":16.260642865843934,"speed":2.0,"plan":1,"clearance":10.826552730988114},{"t":87.69610130798252,"x":166.35605801014333,"y":28.81167553102151,"yaw":8.190994680487153,"airYaw":16.098723382455574,"speed":2.0,"plan":1,"clearance":10.958811909274353},{"t":87.94184583391848,"x":166.8430266150132,"y":28.878181665934505,"yaw":7.362744870469756,"airYaw":15.912780601388274,"speed":2.0,"plan":1,"clearance":11.089369327565956},{"t":88.18759035985444,"x":167.33090569895276,"y":28.937641631997906,"yaw":6.534495060452358,"airYaw":15.703704405535074,"speed":2.0,"plan":1,"clearance":11.218836019538934},{"t":88.4333348857904,"x":167.81959331317523,"y":28.990043004265445,"yaw":5.70624525043496,"airYaw":15.47235281041304,"speed":2.0,"plan":1,"clearance":11.347073585395885},{"t":88.67907941172636,"x":168.3089873399407,"y":29.03537483277738,"yaw":4.877995440417562,"airYaw":15.219552743787192,"speed":2.0,"plan":1,"clearance":11.473958155785962},{"t":88.92482393766232,"x":168.79898551389505,"y":29.073627644848628,"yaw":4.049745630400164,"airYaw":14.946100867190248,"speed":2.0,"plan":1,"clearance":11.599379051492654},{"t":89.17056846359829,"x":169.28948544343962,"y":29.104793447048216,"yaw":3.2214958203827657,"airYaw":14.652764427931892,"speed":2.0,"plan":1,"clearance":11.723237543774875},{"t":89.41631298953425,"x":169.78038463212724,"y":29.128865726869602,"yaw":2.3932460103653677,"airYaw":14.340282131818519,"speed":2.0,"plan":1,"clearance":11.84544571026871},{"t":89.66205751547021,"x":170.2715805000803,"y":29.145839454091565,"yaw":1.5649962003479696,"airYaw":14.009365028241067,"speed":2.0,"plan":1,"clearance":11.965925381195259},{"t":89.90780204140617,"x":170.7629704054261,"y":29.15571108182932,"yaw":0.7367463903305717,"airYaw":13.660697400553309,"speed":2.0,"plan":1,"clearance":12.08460717056828},{"t":90.15354656734213,"x":171.25445166574534,"y":29.158478547275703,"yaw":-0.09150341968682633,"airYaw":13.294937655772706,"speed":2.0,"plan":1,"clearance":12.201429587127016},{"t":90.3992910932781,"x":171.74592157952875,"y":29.154141272132208,"yaw":-0.9197532297042242,"airYaw":12.91271920860724,"speed":2.0,"plan":1,"clearance":12.31633821981911},{"t":90.64503561921406,"x":172.23727744763823,"y":29.142700162729835,"yaw":-1.7480030397216222,"airYaw":12.514651355658899,"speed":2.0,"plan":1,"clearance":12.429284992805831},{"t":90.89078014515002,"x":172.7284165947669,"y":29.124157609839703,"yaw":-2.5762528497390202,"airYaw":12.101320136391697,"speed":2.0,"plan":1,"clearance":12.540227485146056},{"t":91.13652467108598,"x":173.21923639089468,"y":29.098517488173467,"yaw":-3.4045026597564183,"airYaw":11.673289178091597,"speed":2.0,"plan":1,"clearance":12.6491283105244},{"t":91.38226919702194,"x":173.70963427273404,"y":29.065785155573636,"yaw":-4.232752469773816,"airYaw":11.231100522598593,"speed":2.0,"plan":1,"clearance":12.755954552614279},{"t":91.6280137229579,"x":174.19950776516208,"y":29.025967451893994,"yaw":-5.061002279791214,"airYaw":10.775275433067957,"speed":2.0,"plan":1,"clearance":12.86067725190213},{"t":91.87375824889386,"x":174.68875450263397,"y":28.979072697570313,"yaw":-5.889252089808612,"airYaw":10.306315179427102,"speed":2.0,"plan":1,"clearance":12.963270940036745},{"t":92.11950277482983,"x":175.17727225057362,"y":28.925110691881695,"yaw":-6.7175018998260105,"airYaw":9.824701801545057,"speed":2.0,"plan":1,"clearance":13.063713218007312},{"t":92.36524730076579,"x":175.66495892673694,"y":28.864092710902874,"yaw":-7.545751709843407,"airYaw":9.330898849430358,"speed":2.0,"plan":1,"clearance":13.161984374687133},{"t":92.61099182670175,"x":176.1517126225433,"y":28.79603150514794,"yaw":-8.374001519860805,"airYaw":8.825352100026816,"speed":2.0,"plan":1,"clearance":13.316830921015667},{"t":92.85673635263771,"x":176.63743162437063,"y":28.72094129690595,"yaw":-9.202251329878202,"airYaw":8.308490250390774,"speed":2.0,"plan":1,"clearance":13.411477087264245},{"t":93.10248087857367,"x":177.12201443480987,"y":28.638837777268975,"yaw":-10.0305011398956,"airYaw":7.780725587213404,"speed":2.0,"plan":1,"clearance":13.503885633829961},{"t":93.34822540450963,"x":177.60535979387416,"y":28.54973810285327,"yaw":-10.858750949912997,"airYaw":7.242454632801574,"speed":2.0,"plan":1,"clearance":13.594045182583267},{"t":93.59502468613806,"x":178.08736670015847,"y":28.453660892214145,"yaw":-11.687000759930394,"airYaw":6.694058767755062,"speed":1.9829050443664267,"plan":1,"clearance":13.681945621276693},{"t":93.86068358879096,"x":178.5679344319452,"y":28.350626221955388,"yaw":-12.51525056994779,"airYaw":6.135904830679691,"speed":1.7172461417135192,"plan":1,"clearance":13.767577903013137},{"t":94.17580412718425,"x":179.04696256825125,"y":28.240655622533982,"yaw":-13.343500379965189,"airYaw":5.568345695358571,"speed":1.402125603320229,"plan":1,"clearance":13.850933867866683},{"t":94.58647720832187,"x":179.52435100981242,"y":28.12377207376104,"yaw":-14.171750189982586,"airYaw":4.991720825869532,"speed":0.9914525221826125,"plan":1,"clearance":13.932006084734716},{"t":95.57792973050609,"x":180.00000000000037,"y":27.99999999999986,"yaw":-14.999999999999982,"airYaw":4.4063568101886075,"speed":0.0,"plan":1,"clearance":14.01078771164971}],"events":[{"t":0.0,"kind":"start","message":"校验初始车组与静态障碍"},{"t":95.57792973050609,"kind":"arrived","message":"已抵达目标位姿并停稳"}],"metrics":{"distance":187.1477648801316,"minClearance":9.364836244313512,"duration":95.57792973050609,"replans":0},"checks":[{"name":"任务终态","passed":true,"detail":"期望 arrived，实际 arrived"},{"name":"采样连续","passed":true,"detail":"377 帧，最大采样间隔 0.99 s"},{"name":"起点位姿","passed":true,"detail":"位置误差 0.000 m，航向误差 0.00°"},{"name":"终点位姿","passed":true,"detail":"位置误差 0.000 m，航向误差 0.00°"},{"name":"停车状态","passed":true,"detail":"末速 0.000 m/s"},{"name":"运动一致性","passed":true,"detail":"核对位移、前进速度与相邻帧朝向"},{"name":"路径切换","passed":true,"detail":"停稳后切换路径，共 0 次"},{"name":"车机夹角","passed":true,"detail":"最大 19.41°，限值 32°"},{"name":"障碍注入","passed":true,"detail":"实际 0 / 计划 0"},{"name":"全车组扫掠","passed":true,"detail":"最小间隙下界 9.36 m，要求 1.50 m"}],"passed":true,"diagnosis":"预期到位，记录终态为到位，验收通过。最小记录净距 9.36 m，出现在 75.26 s。"},{"schema":1,"id":"16ff5e30cc8a4ab0b2f7c1c780993573","name":"采样丢失 · 反例","created":"2026-12-30T23:03:59.175+00:00","source":"synthetic","version":"fixture-1","config":{"start":[0.0,0.0,0.0],"goal":[6.0,0.0,0.0],"margin":1.5,"obstacles":[],"changes":[]},"expected":"arrived","outcome":"arrived","frames":[{"t":0,"x":0,"y":0,"yaw":0,"airYaw":0,"speed":0,"plan":1,"clearance":null},{"t":1,"x":0.25,"y":0,"yaw":0,"airYaw":0,"speed":0.5,"plan":1,"clearance":null},{"t":2,"x":1,"y":0,"yaw":0,"airYaw":0,"speed":1,"plan":1,"clearance":null},{"t":6,"x":5,"y":0,"yaw":0,"airYaw":0,"speed":1,"plan":1,"clearance":null},{"t":7,"x":5.75,"y":0,"yaw":0,"airYaw":0,"speed":0.5,"plan":1,"clearance":null},{"t":8,"x":6,"y":0,"yaw":0,"airYaw":0,"speed":0,"plan":1,"clearance":null}],"events":[{"t":6,"kind":"gap","message":"第 3 至 5 秒的三帧记录缺失"}],"metrics":{"distance":6.0,"minClearance":null,"duration":8,"replans":0},"checks":[{"name":"任务终态","passed":true,"detail":"期望 arrived，实际 arrived"},{"name":"采样连续","passed":false,"detail":"6 帧，最大采样间隔 4.00 s"},{"name":"起点位姿","passed":true,"detail":"位置误差 0.000 m，航向误差 0.00°"},{"name":"终点位姿","passed":true,"detail":"位置误差 0.000 m，航向误差 0.00°"},{"name":"停车状态","passed":true,"detail":"末速 0.000 m/s"},{"name":"运动一致性","passed":true,"detail":"核对位移、前进速度与相邻帧朝向"},{"name":"路径切换","passed":true,"detail":"停稳后切换路径，共 0 次"},{"name":"车机夹角","passed":true,"detail":"最大 0.00°，限值 32°"},{"name":"障碍注入","passed":true,"detail":"实际 0 / 计划 0"},{"name":"全车组扫掠","passed":true,"detail":"无活动障碍"}],"passed":false,"diagnosis":"预期到位，记录终态为到位，验收未通过。采样异常，最大间隔 4.00 s（2.00 至 6.00 s）。请核对时钟与丢帧记录。终态符合预期，但其他验收条件未满足。请核对失败断言及证据完整性。"}]};</script>
+<script>'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const all = s => [...document.querySelectorAll(s)];
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+  const number = (value, places=2) => Number.isFinite(value) ? value.toFixed(places) : '—';
+  const span = (n,lo,hi) => Math.max(lo, Math.min(n,hi));
+  const percent = t => 100 * t / (duration || 1);
+  const joint = f => Math.abs(((f.yaw - f.airYaw) % 360 + 540) % 360 - 180);
+  const outcome = {arrived:'到达',blocked:'阻塞停车',invalid:'无效输入',unsafe:'存在风险',timeout:'超时'};
+  const sources = {simulation:'运动学仿真', hardware:'实机记录 · 来源自报', hil:'台架记录 · 来源自报', synthetic:'合成记录'};
+  const presetNames = {nominal:'标准牵引',detour:'动态绕行',blocked:'封路停车'};
+  const paths = {
+    upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
+    download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+    down:'m6 9 6 6 6-6', prev:'M6 5v14m12-14L8 12l10 7Z',next:'M18 5v14M6 5l10 7-10 7Z',
+    plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+    sliders:'M4 7h6m4 0h6M10 5h4v4h-4ZM4 17h2m4 0h10M6 15h4v4H6Z',
+    play:'M7 4v16l13-8Z',pause:'M6 5h3v14H6ZM15 5h3v14h-3Z',
+    file:'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h5',
+    fit:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',back:'M20 12H4m7-7-7 7 7 7',
+    close:'M6 6l12 12M6 18 18 6',check:'m4 12 5 5L20 6'
+  };
+  function icon(k) {
+    return `<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+  }
+  all('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
+  const status = pass => `<span class="status ${pass?'':'fail'}">${icon(pass?'check':'close')}${pass?'通过':'未通过'}</span>`;
+  function stamp(str) {
+    const d = new Date(str);
+    return Number.isFinite(+d) ? d.toLocaleString('sv-SE',{hour12:false}).slice(0,19) : '';
+  }
+  function clock(t) {
+    const n = Math.round(t*10);
+    return String(Math.floor(n/600)).padStart(2,'0') + ':' + (n%600 / 10).toFixed(1).padStart(4,'0');
+  }
+  const offline = !!window.OFFLINE_STATE;
+  document.body.classList.toggle('offline',offline);
+  let state, run, frames, duration=0, currentTime=0, index=0, playing=false, last=0;
+  let zoom=1, panX=0, panY=0, geometry, curve='speed', chartPos, activeEvent=-1;
+  async function api(url,body) {
+    const res = await fetch(url,body===undefined ? {cache:'no-store'} :
+      {method:'POST',headers:{'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)});
+    const data=await res.json();
+    if (!res.ok) throw Error(data.error || `请求失败 (${res.status})`);
+    return data;
+  }
+
+  // The aircraft is drawn in metres around its nose wheel. Vehicle axes are
+  // reflected once on screen, so a positive yaw rotates counter-clockwise.
+  const aircraft = `
+    <defs>
+      <linearGradient id="bodyPaint" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#92abc2"/><stop offset=".28" stop-color="#fff"/>
+        <stop offset=".61" stop-color="#f8fbff"/><stop offset="1" stop-color="#7491ac"/>
+      </linearGradient>
+      <linearGradient id="wingPaint">
+        <stop stop-color="#7a98b2"/><stop offset=".5" stop-color="#cadbe7"/><stop offset="1" stop-color="#f9fdff"/>
+      </linearGradient>
+      <g id="wing" stroke="#355872" stroke-width=".24" stroke-linejoin="round">
+        <path fill="url(#wingPaint)" d="M-8.5 1l-1.2 4.8-7.6 11.8-1.65.2 2.7-12.1 2.4-4.7Z"/>
+        <path fill="none" d="M-14.9 4-18 17M-13.7 5l-1 2M-15.4 9.3l-1.2 3.1M-15 10.2l-1.9-.5" stroke-width=".14"/>
+        <path d="m-17.4 16.8-1.5.3-.15.7 1.8-.2Z" fill="#138c92"/>
+        <path d="m-26.9 1-5.1 5.8-1.3.2 2-6Z" fill="#335977"/>
+        <path d="m-31.9 6 .5-.7 1 .3-.7.8Z" fill="#16a691" stroke="none"/>
+        <path d="M-12 4.1h4.7c.5.45.5 1.7 0 2.15H-12Z" fill="url(#bodyPaint)"/>
+        <path d="M-8 4v2.3m.8-2.1v1.9M-11 4.2v1.9" fill="none"/>
+      </g>
+      <g id="plane">
+        <use href="#wing"/><use href="#wing" transform="scale(1 -1)"/>
+        <path d="M5.15 0Q4.5-2.17-.5-2.27L-23-2.25Q-32-1.75-33.3 0q1.3 1.75 10.3 2.25h22.5Q4.5 2.17 5.15 0Z"
+          fill="url(#bodyPaint)" stroke="#335872" stroke-width=".23"/>
+        <path d="M2.7-1.55 3.9-.7V.7l-1.2.85.37-1.45Z" fill="#174058"/>
+        <path d="M-23 1.7H1M-23-1.7H1" stroke="#3a6176" stroke-width=".31" stroke-dasharray=".45 .35"/>
+        <path d="M-32.7 0-24.8-.52h3.9l-3.9 1.04Z" fill="#126f7c"/>
+        <path d="M-26.4-.56h1l-2.3 1h-1Z" fill="#8af0d3"/>
+        <path d="M-17 0h7" stroke="#90adbf" stroke-width=".18"/>
+      </g>
+      <g id="tug" stroke="#58492d" stroke-width=".17">
+        <rect x="-2.7" y="-1.2" width="6.55" height="2.4" fill="#fba431" rx=".34"/>
+        <path fill="#213e55" d="M-.6 1H.6v.45H-.6zM-.6-1H.6v-.45H-.6ZM2 1h1.1v.45H2zm0-2h1.1v-.45H2Z"/>
+        <rect x="-2" y="-.8" width="2" height="1.6" rx=".25" fill="#667886"/>
+        <path d="M1.6-.9H3V.9H1.6Z" fill="#fff8cf"/>
+      </g>
+    </defs>`;
+  function buildMap() {
+    const scene=$('scene'), w=scene.clientWidth, h=scene.clientHeight;
+    if (w <= 90 || h <= 104) return;
+    const {start,goal,obstacles,changes}=run.config;
+    const xs=[start[0],goal[0]], ys=[start[1],goal[1]];
+    for (const f of frames.length?frames:[{x:start[0],y:start[1],yaw:start[2],airYaw:start[2]}]) {
+      const angle=f.airYaw*Math.PI/180, heading=f.yaw*Math.PI/180;
+      for (const [a,b] of [[-33,0],[-17,-18],[-17,18],[4,0]]) {
+        xs.push(f.x-1.64*Math.cos(heading)+a*Math.cos(angle)-b*Math.sin(angle));
+        ys.push(f.y-1.64*Math.sin(heading)+a*Math.sin(angle)+b*Math.cos(angle));
+      }
+    }
+    for (const b of [...obstacles,...changes]) {
+      xs.push(b.x-b.w/2,b.x+b.w/2);
+      ys.push(b.y-b.h/2,b.y+b.h/2);
+    }
+    const left=Math.min(...xs),right=Math.max(...xs),bottom=Math.min(...ys),top=Math.max(...ys);
+    const s=zoom*Math.min((w-90)/Math.max(10,right-left),(h-104)/Math.max(10,top-bottom));
+    const X=x=>w/2+panX+(x-(left+right)/2)*s;
+    const Y=y=>h/2+panY-(y-(top+bottom)/2)*s;
+    const unit=10**Math.floor(Math.log10(50/s));
+    const step=[1,2,5,10].map(v=>v*unit).find(v=>v*s>=24) || unit*10;
+    const g=step*s, firstX=X(0)%g, firstY=Y(0)%g;
+    geometry={X,Y,s};
+    $('scale').style.width=g+'px';
+    $('scale').textContent=Number(step.toPrecision(2))+' m';
+    const route=frames.map(f=>X(f.x)+','+Y(f.y)).join(' ');
+    function box(b,dynamic) {
+      const c=dynamic?'#c87024':'#697f93';
+      return `<rect x="${X(b.x-b.w/2)}" y="${Y(b.y+b.h/2)}" width="${b.w*s}" height="${b.h*s}"
+        rx="1.5" fill="url(#${dynamic?'orange':'slate'})" stroke="${c}" stroke-width="1.3"/>`;
+    }
+    const pin=(pose,finish)=>{
+      const tagY=Y(pose[1])<92 || (Y(pose[1])<145 && X(pose[0])>w-74) ? 16 : -40;
+      const c=finish?'#234b73':'#007e76';
+      return `<g transform="translate(${X(pose[0])},${Y(pose[1])})">
+        <circle r="12" fill="${c}" opacity=".11"/><circle r="7" fill="white" stroke="${c}" stroke-width="2.3"/>
+        <path d="M4 0 -2 -3 -1 0 -2 3Z" transform="rotate(${-pose[2]})" fill="${c}"/>
+        <g transform="translate(-24,${tagY})"><rect width="48" height="21" rx="4" fill="${c}"/>
+          <text x="24" y="15" font-size="12" text-anchor="middle" fill="white">${finish?'目标':'起点'}</text>
+        </g></g>`;
+    };
+    const active=(fg,bg,id)=>`<pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <rect width="9" height="9" fill="${bg}"/><path d="M0 0V9" stroke="${fg}" stroke-width="6"/></pattern>`;
+    const map=$('map');
+    map.setAttribute('viewBox',`0 0 ${w} ${h}`);
+    map.innerHTML=aircraft+`<defs>
+      <pattern id="grid" width="${g}" height="${g}" patternUnits="userSpaceOnUse" x="${firstX}" y="${firstY}">
+        <path d="M0 ${g}V0H${g}" stroke="#c4d3df" fill="none" stroke-width="1.15"/>
+        <path d="M0 4V0H4M${g-4} 0h4v4M4 ${g}H0v-4" stroke="#a6bdcf" fill="none" stroke-width="1.25"/>
+      </pattern>
+      ${active('#f39b46','#ffe2bc','orange')}${active('#9fb1c0','#cedae4','slate')}
+    </defs>
+    <rect width="100%" height="100%" fill="url(#grid)"/>
+    <g stroke="#f8fcff" opacity=".77" fill="none">
+      <path d="M0 ${Y(start[1])}H${w}" stroke-dasharray="21 15" stroke-width="2"/>
+      <path d="M${X(goal[0])} 0V${h}" stroke-dasharray="9 10" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(${X(goal[0])},${Y(goal[1])}) rotate(${-goal[2]})" stroke="#c6a755" opacity=".65"
+      stroke-width="1.5" fill="none">
+      <path d="M16 -19v38m5-38v38M-40 0H14"/>
+    </g>
+    ${obstacles.map(b=>box(b,false)).join('')}
+    ${changes.map((b,i)=>`<g id="change${i}">${box(b,true)}</g>`).join('')}
+    <polyline fill="none" stroke="#f9fcff" stroke-width="6" points="${route}"/>
+    <polyline fill="none" stroke="#39628a" stroke-width="2.4" stroke-dasharray="7 6" points="${route}"/>
+    <polyline id="traversed" fill="none" stroke="#029984" stroke-width="3.8" stroke-linecap="round" points="${route}"/>
+    ${pin(start,false)}${pin(goal,true)}
+    <g id="moving">
+      <use id="shadow" href="#plane" opacity=".23"/>
+      <use id="bodyShape" href="#plane"/>
+      <use id="tugShape" href="#tug"/>
+    </g>`;
+    const path=$('traversed');
+    geometry.length=path.getTotalLength();
+    let distance=0;
+    geometry.travel=frames.map((f,i)=>{
+      if (i) distance+=Math.hypot(f.x-frames[i-1].x,f.y-frames[i-1].y)*s;
+      return distance;
+    });
+    geometry.activation=changes.map((_,i)=>run.events.find(e=>e.kind==='change'&&e.index===i)?.t??Infinity);
+    moveMap();
+  }
+  function missingSample() {
+    const a=frames[index], b=frames[index+1];
+    return a && b && currentTime>a.t && b.t-a.t>2;
+  }
+  function moveMap() {
+    if (!geometry) return;
+    const {s,X,Y,travel,length,activation}=geometry;
+    const f=frames[index];
+    $('moving').style.display=f&&!missingSample()?'':'none';
+    for (let i=0;i<activation.length;i++)
+      $('change'+i).style.display=currentTime>=activation[i]?'':'none';
+    $('dynamicKey').hidden=!activation.some(t=>currentTime>=t);
+    $('staticKey').hidden=!run.config.obstacles.length;
+    if (!f) return;
+    $('traversed').setAttribute('stroke-dasharray',`${index===frames.length-1?length:travel[index]} ${length+2}`);
+    const tug=`translate(${X(f.x)} ${Y(f.y)}) scale(${s}) rotate(${-f.yaw})`;
+    const plane=tug+` translate(-1.64 0) rotate(${f.yaw-f.airYaw})`;
+    $('bodyShape').setAttribute('transform',plane);
+    $('shadow').setAttribute('transform','translate(2 3) '+plane);
+    $('tugShape').setAttribute('transform',tug);
+  }
+  function zoomTo(k) {
+    zoom=span(zoom*k,.65,12);
+    buildMap();
+  }
+  $('zoomIn').onclick=()=>zoomTo(1.35);
+  $('zoomOut').onclick=()=>zoomTo(1/1.35);
+  $('fit').onclick=()=>{zoom=1;panX=panY=0;buildMap()};
+  let drag;
+  $('map').onpointerdown=e=>{
+    $('map').setPointerCapture(e.pointerId);
+    drag=[e.clientX-panX,e.clientY-panY];
+  };
+  $('map').onpointermove=e=>{
+    if (!drag) return;
+    panX=e.clientX-drag[0];panY=e.clientY-drag[1];
+    buildMap();
+  };
+  $('map').onlostpointercapture=()=>drag=null;
+
+
+  function buildChart() {
+    const svg=$('plot').firstElementChild, w=svg.clientWidth, h=svg.clientHeight;
+    if (!w || !h) return;
+    const values=frames.map(f=>curve==='joint' ? joint(f):f[curve]);
+    const nums=values.filter(Number.isFinite);
+    if (!nums.length) {
+      chartPos=null;
+      svg.innerHTML=`<text fill="#5e7387" x="38%" y="55%">此记录没有对应数据</text>`;
+      return;
+    }
+    const lo=Math.min(0,...nums), hi=Math.max(0.1,...nums);
+    const ticks=span(Math.floor(w/112),3,8);
+    const x=t=>42+(w-74)*t/(duration||1);
+    const y=v=>h-25-(h-38)*(v-lo)/(hi-lo);
+    const label=(a,b,v,anchor)=>`<text fill="#617b8c" x="${a}" y="${b}" text-anchor="${anchor}">${v}</text>`;
+    let markup='';
+    for (let i=0;i<=ticks;i++) {
+      const t=i*duration/ticks;
+      markup+=label(x(t),h-6,number(t,1)+'s','middle');
+    }
+    for (const n of [hi,(hi+lo)/2,lo]) {
+      markup+=`<path d="M42 ${y(n)}H${w-32}" stroke="#d9e4ec" stroke-dasharray="4 3"/>`;
+      markup+=label(34,y(n)+4,number(n,1),'end');
+    }
+    let points=[];
+    const flush=()=>{
+      if (points.length===1) markup+=`<circle cx="${points[0][0]}" cy="${points[0][1]}" r="2" fill="#058b7c"/>`;
+      if (points.length>1) {
+        const d=points.map(a=>a.join(',')).join(' ');
+        markup+=`<polygon fill="#10ae9721" points="${points[0][0]},${y(lo)} ${d} ${points[points.length-1][0]},${y(lo)}"/>
+          <polyline points="${d}" fill="none" stroke="#008e7f" stroke-width="2" stroke-linejoin="round"/>`;
+      }
+      points=[];
+    };
+    frames.forEach((f,i)=>{
+      if (i && f.t-frames[i-1].t>2) {
+        flush();
+        markup+=`<rect x="${x(frames[i-1].t)}" width="${x(f.t)-x(frames[i-1].t)}" y="12" height="${h-37}" fill="#fce6dc"/>
+        ${label((x(f.t)+x(frames[i-1].t))/2,h/2,'采样中断','middle')}`;
+      }
+      if (Number.isFinite(values[i])) points.push([x(f.t),y(values[i])]);
+      else flush();
+    });
+    flush();
+    svg.innerHTML=markup+`<path id="cursor" d="M0 7V${h-21}" stroke="#163958" stroke-width="1.1"/>
+      <circle id="dot" r="4.3" fill="#0a7c72" stroke="white" stroke-width="2"/>`;
+    chartPos={x,y,values,w};
+    moveChart();
+  }
+  function moveChart() {
+    if (!chartPos) return;
+    const {x,y,values}=chartPos;
+    $('cursor').setAttribute('transform',`translate(${x(currentTime)} 0)`);
+    $('dot').style.display=Number.isFinite(values[index])&&!missingSample()?'':'none';
+    $('dot').setAttribute('cx',x(currentTime));
+    $('dot').setAttribute('cy',y(values[index]??0));
+  }
+  $('plot').onclick=e=>{
+    if (chartPos) jump((e.clientX-$('plot').getBoundingClientRect().left-42)/(chartPos.w-74)*duration);
+  };
+  all('[data-key]').forEach(el=>el.onclick=()=>{
+    curve=el.dataset.key;
+    all('[data-key]').forEach(b=>b.setAttribute('aria-pressed',b===el));
+    buildChart();
+  });
+  function seek(t) {
+    currentTime=span(t,0,duration);
+    let lo=0,hi=frames.length;
+    while (lo<hi) {
+      const mid=(lo+hi)>>1;
+      if (frames[mid].t<=currentTime) lo=mid+1;
+      else hi=mid;
+    }
+    index=lo-1;
+    const f=missingSample()?null:frames[index];
+    $('scrub').value=currentTime;
+    $('scrub').style.setProperty('--prog',percent(currentTime)+'%');
+    $('current').textContent=clock(currentTime);
+    $('coords').textContent=f?`X ${number(f.x,1)}   Y ${number(f.y,1)} m`:'无采样';
+    $('frameId').textContent=missingSample()?'采样中断':`${index+1} / ${frames.length}`;
+    for (const key of ['speed','clearance','yaw','joint']) {
+      const value=f && (key==='joint'?joint(f):f[key]);
+      $(key).textContent=number(value,['yaw','joint'].includes(key)?1:2);
+    }
+    $('clearance').classList.toggle('danger',f?.clearance!=null && f.clearance<run.config.margin);
+    const e=run.events.filter(e=>e.t<=currentTime).length-1;
+    if (e!==activeEvent) {
+      activeEvent=e;
+      all('.event').forEach((el,i)=>el.toggleAttribute('aria-current',i===e));
+      const el=$('events').children[e];
+      if (el && playing) $('events').scrollTop=el.offsetTop-$('events').offsetTop-44;
+    }
+    moveMap();moveChart();
+  }
+  let request;
+  function pause() {
+    cancelAnimationFrame(request);
+    playing=false;
+    $('play').innerHTML=icon('play');
+    $('play').setAttribute('aria-label','播放');
+  }
+  function jump(t) {pause();seek(t)}
+  function tick(now) {
+    seek(currentTime+(now-last)*Number($('rate').value)/1000);
+    last=now;
+    if (currentTime>=duration) pause();
+    else request=requestAnimationFrame(tick);
+  }
+  $('play').onclick=()=>{
+    if (playing) return pause();
+    if (currentTime>=duration) seek(0);
+    playing=true;
+    $('play').innerHTML=icon('pause');
+    $('play').setAttribute('aria-label','暂停');
+    last=performance.now();
+    request=requestAnimationFrame(tick);
+  };
+  $('prev').onclick=()=>jump(frames[Math.max(0,index-1)].t);
+  $('next').onclick=()=>jump(frames[Math.min(frames.length-1,index+1)].t);
+  $('scrub').oninput=()=>jump(Number($('scrub').value));
+  document.addEventListener('keydown',e=>{
+    if ($('modal').open || $('detail').hidden || e.target.closest('input,select,textarea,button,a,summary')) return;
+    const key={Space:'play',ArrowRight:'next',ArrowLeft:'prev'}[e.code];
+    if (key) {e.preventDefault();$(key).click()}
+  });
+
+  function tabs(events) {
+    $('tabEvents').setAttribute('aria-pressed',events);
+    $('tabChecks').setAttribute('aria-pressed',!events);
+    $('events').hidden=!events;
+    $('checks').hidden=events;
+  }
+  $('tabEvents').onclick=()=>tabs(true);
+  $('tabChecks').onclick=()=>tabs(false);
+  function recordOptions() {
+    return state.runs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)} · ${stamp(r.created)} · ${esc(r.id.slice(0,5))}</option>`).join('');
+  }
+  function show(r) {
+    pause();
+    run=r;
+    frames=r.frames;
+    duration=r.metrics.duration;
+    activeEvent=-1;
+    zoom=1;panX=panY=0;
+    $('compare').hidden=true;
+    $('history').removeAttribute('aria-current');
+    $('replay').setAttribute('aria-current','page');
+    $('detail').hidden=false;
+    $('runs').innerHTML=recordOptions();
+    $('runs').value=r.id;
+    $('name').textContent=r.name;
+    $('source').textContent=sources[r.source];
+    $('version').textContent=$('version').title=r.version;
+    $('date').textContent=stamp(r.created);
+    $('verdict').innerHTML=status(r.passed);
+    $('distance').textContent=number(r.metrics.distance,1)+' m';
+    $('minimum').textContent=number(r.metrics.minClearance)+' m';
+    $('replans').textContent=r.metrics.replans+' 次';
+    $('tabEvents').querySelector('span').textContent=r.events.length;
+    $('tabChecks').querySelector('span').textContent=r.checks.filter(c=>c.passed).length+'/'+r.checks.length;
+    $('events').innerHTML=r.events.map(e=>
+      `<button class="event"><i class="${['change','stop','blocked'].includes(e.kind)?'amber':'green'}"></i><time>${clock(e.t)}</time><span>${esc(e.message)}</span></button>`
+    ).join('')||'<p class="note">没有事件记录</p>';
+    all('.event').forEach((el,i)=>el.onclick=()=>jump(r.events[i].t));
+    $('checks').innerHTML=[...r.checks].sort((a,b)=>a.passed-b.passed).map(c=>
+      `<div class="check ${c.passed?'':'fail'}">${icon(c.passed?'check':'close')}<span>${esc(c.name)}<small>${esc(c.detail)}</small></span></div>`
+    ).join('');
+    $('checks').scrollTop=$('events').scrollTop=0;
+    $('outcome').innerHTML=`<div class="outcomeText">预期 · ${outcome[r.expected]} <b>实际 · ${outcome[r.outcome]}</b></div>
+      <details><summary>查看诊断</summary>${esc(r.diagnosis)}</details>`;
+    tabs(r.passed && r.events.length>0);
+    $('scrub').max=duration;
+    $('duration').textContent=clock(duration);
+    for (const id of ['scrub','play','prev','next','rate']) $(id).disabled=!duration;
+    $('ticks').innerHTML=r.events.filter(e=>e.t>0&&e.t<duration).map(e=>`<i style="left:${percent(e.t)}%"></i>`).join('');
+    geometry=chartPos=null;
+    seek(duration*(r.outcome==='blocked'?1:.54));
+    buildMap();buildChart();
+  }
+  $('runs').onchange=()=>show(state.runs.find(r=>r.id===$('runs').value));
+  function download() {
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(run,null,2)],{type:'application/json'}));
+    a.download=`towlab-${run.id}.json`;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  $('json').onclick=$('save').onclick=download;
+  $('offline').title='包含最近 24 条记录，分享前请检查数据来源';
+
+  $('replay').onclick=$('back').onclick=()=>{
+    if (!$('compare').hidden) show(run);
+  };
+  new ResizeObserver(()=>{
+    if (!$('detail').hidden) {buildMap();buildChart()}
+  }).observe($('scene'));
+  function compare() {
+    const [a,b]=['baseline','candidate'].map(id=>state.runs.find(r=>r.id===$(id).value));
+    const different=JSON.stringify(a.config)!==JSON.stringify(b.config)||a.source!==b.source||a.expected!==b.expected;
+    $('mismatch').textContent=different?'场景、来源或预期存在差异。数值可用于排查，不能归因于版本变化。':
+      '场景配置、来源类型和预期一致。差值按对比记录减去基准记录计算。';
+    const failed=r=>esc(r.checks.filter(c=>!c.passed).map(c=>c.name).join('、')||'无');
+    const rows=[
+      ['版本',esc(a.version),esc(b.version)],['数据来源',sources[a.source],sources[b.source]],
+      ['验收',status(a.passed),status(b.passed)],['未通过的断言',failed(a),failed(b)],
+      ['预期终态',outcome[a.expected],outcome[b.expected]],['实际终态',outcome[a.outcome],outcome[b.outcome]],
+      ['采样帧',a.frames.length,b.frames.length],
+      ...Object.entries({distance:'里程 / m',duration:'时长 / s',minClearance:'最小间距 / m',replans:'重规划次数'})
+        .map(([k,title])=>[title,a.metrics[k],b.metrics[k]])
+    ];
+    $('comparison').innerHTML='<thead><tr><th>指标</th><th>基准记录</th><th>对比记录</th><th>差值</th></tr></thead><tbody>'+
+      rows.map(([k,v,w])=>{
+        const fmt=n=>typeof n==='string'?n:number(n,Number.isInteger(n)?0:2);
+        const delta=[v,w].every(Number.isFinite)?(w>v?'+':'')+number(w-v):'—';
+        return `<tr><td>${k}</td><td>${fmt(v)}</td><td>${fmt(w)}</td><td>${delta}</td></tr>`;
+      }).join('')+'</tbody>';
+  }
+  $('baseline').onchange=$('candidate').onchange=compare;
+  $('history').onclick=()=>{
+    pause();
+    $('detail').hidden=true;
+    $('compare').hidden=false;
+    $('history').setAttribute('aria-current','page');
+    $('replay').removeAttribute('aria-current');
+    $('candidate').innerHTML=$('baseline').innerHTML=recordOptions();
+    $('candidate').value=run.id;
+    const other=state.runs.filter(r=>r!==run);
+    $('baseline').value=(other.find(r=>JSON.stringify(r.config)===JSON.stringify(run.config))||other[0]||run).id;
+    $('total').textContent=state.runs.length+' 条';
+    $('list').innerHTML='<thead><tr><th>场景</th><th>生成时间</th><th>版本</th><th>数据来源</th><th>预期 / 实际</th><th>验收</th><th></th></tr></thead><tbody>'+
+      state.runs.map(r=>`<tr><td title="${esc(r.name)}">${esc(r.name)}</td><td>${stamp(r.created)}</td><td>${esc(r.version)}</td>
+        <td>${sources[r.source]}</td><td>${outcome[r.expected]} / ${outcome[r.outcome]}</td>
+        <td>${status(r.passed)}</td><td><button>回放 →</button></td></tr>`).join('')+'</tbody>';
+    all('#list button').forEach((b,i)=>b.onclick=()=>{show(state.runs[i]);window.scrollTo(0,0)});
+    compare();
+  };
+
+
+  function numeric(label,id,v,attrs='') {
+    return `<label>${label}<input type="number" step="any" required id="${id}" value="${esc(v)}" ${attrs}></label>`;
+  }
+  function pose(key,title,v) {
+    return `<fieldset><legend>${title}</legend><div class="fields">${['X / m','Y / m','航向 / °'].map((k,i)=>numeric(k,key+i,v[i])).join('')}</div></fieldset>`;
+  }
+  let obstacleId=0;
+  function obstacle(key,b={x:0,y:0,w:10,h:10,at:.25}) {
+    const wrap=document.createElement('div');
+    wrap.className='obstacle';
+    const labels={x:'中心 X',y:'中心 Y',w:'宽度',h:'高度'};
+    if (key==='changes') labels.at='出现比例';
+    wrap.innerHTML=Object.entries(labels).map(([k,label])=>
+      numeric(label,'box'+(++obstacleId),b[k],`data-k="${k}"`)).join('')+
+      `<button type="button" aria-label="移除障碍">${icon('close')}</button>`;
+    wrap.querySelector('button').onclick=()=>wrap.remove();
+    $(key).append(wrap);
+  }
+  function edit(cfg) {
+    $('parameters').innerHTML=pose('start','起点 · 牵引车后轴',cfg.start)+pose('goal','目标位姿',cfg.goal)+
+      ['obstacles','changes'].map((key,i)=>`<details ${cfg[key].length?'open':''}>
+        <summary>${i?'动态注入':'静态障碍'} · ${cfg[key].length} 个初始项</summary>
+        <p>中心坐标与尺寸单位为米。${i?'出现比例是初始路径的已行驶占比，取值 [0, 1)。':''}</p>
+        <div id="${key}" class="boxes"></div>
+        <button type="button" class="link" id="add${i}">＋ 添加障碍</button>
+      </details>`).join('');
+    $('margin').value=cfg.margin;
+    ['obstacles','changes'].forEach((key,i)=>{
+      cfg[key].forEach(b=>obstacle(key,b));
+      $('add'+i).onclick=()=>obstacle(key);
+    });
+  }
+  function readConfig() {
+    const data={margin:Number($('margin').value)};
+    for (const key of ['start','goal']) data[key]=[0,1,2].map(i=>Number($(key+i).value));
+    for (const key of ['obstacles','changes']) data[key]=all('#'+key+' .obstacle').map(el=>
+      Object.fromEntries([...el.querySelectorAll('input')].map(i=>[i.dataset.k,i.valueAsNumber])));
+    return data;
+  }
+  function editor(type) {
+    pause();
+    $('title').textContent={run:'新建仿真运行',edit:'场景参数',explore:'批量验证',import:'导入记录'}[type];
+    $('error').textContent='';
+    $('runNow').hidden=offline;
+    $('cancel').textContent=offline?'关闭':'取消';
+    const caption={run:'运行仿真',edit:'重新运行',explore:'开始验证',import:'导入并验证'}[type];
+    $('runNow').textContent=caption;
+    $('runNow').disabled=false;
+    if (type==='import') {
+      $('body').innerHTML=`<p class="note">导入合成、台架或实机遥测 JSON，重新计算断言。来源由记录提供方声明，操作不会连接设备。仿真记录可在场景参数中重新运行。</p>
+        <label>本地记录文件（≤ 3 MiB）<input id="file" type="file" required accept=".json,application/json"></label>
+        <a href="/api/example.json" download="example.json">下载合成数据模板</a>`;
+    } else {
+      $('body').innerHTML=`
+        ${type==='explore'?'<p class="note">在配置附近生成参数变化，搜索失败反例并尝试缩减。只保存代表记录。</p>':''}
+        <div class="fields">
+          <label>场景名称<input required id="runName" maxlength="64"></label>
+          <label>载入预设<select id="preset"><option value="">当前记录</option>
+            ${Object.keys(state.presets).map(k=>`<option value="${esc(k)}">${esc(presetNames[k])}</option>`).join('')}</select></label>
+        </div>
+        <div class="fields">
+          <label>期望终态<select id="expected"><option value="arrived">到达</option><option value="blocked">阻塞停车</option></select></label>
+          ${numeric('最小间距要求 / m','margin',run.config.margin,'min="0" max="10"')}
+        </div>
+        ${type==='explore'?'<div class="fields"><label>随机种子<input type="number" id="seed" required min="0" max="2147483647" value="42"></label><label>试验次数<input type="number" id="count" required min="1" max="12" value="6"></label></div>':''}
+        <div id="parameters"></div>
+        <p>${offline?'离线报告仅供查看。':'参数修改仅用于新仿真。原记录不会被覆盖。'}航向角从 X 正向起逆时针计量。</p>`;
+      $('preset').onchange=()=>{
+        const k=$('preset').value;
+        $('runName').value=k?presetNames[k]:run.name;
+        $('expected').value=k?(k==='blocked'?'blocked':'arrived'):run.expected;
+        edit(k?state.presets[k]:run.config);
+      };
+      if (type==='run') $('preset').value='nominal';
+      $('preset').onchange();
+      if (offline) all('#body input,#body select,#body button').forEach(el=>el.disabled=true);
+    }
+    $('modal').showModal();
+    $('modal').scrollTop=0;
+    $('form').onsubmit=async e=>{
+      e.preventDefault();
+      if (offline || $('runNow').disabled) return;
+      $('error').textContent='';
+      $('runNow').disabled=true;
+      $('cancel').disabled=$('close').disabled=true;
+      $('runNow').textContent='处理中…';
+      try {
+        let body;
+        if (type==='import') {
+          const file=$('file').files[0];
+          if (file.size>3*1024*1024) throw Error('文件超出 3 MiB');
+          body=await file.text();
+        } else {
+          body={name:$('runName').value,config:readConfig(),expected:$('expected').value};
+          if (type==='explore') Object.assign(body,{seed:Number($('seed').value),count:Number($('count').value)});
+        }
+        const response=await api('/api/'+(type==='edit'?'run':type),body);
+        const results=type==='explore'?response.runs:[response];
+        state.runs.unshift(...results);
+        state.runs.length=Math.min(24,state.runs.length);
+        show(results[0]);
+        if (type==='explore') {
+          $('title').textContent='批量验证结果';
+          $('body').innerHTML=`<p class="note">${esc(response.summary)}</p>
+            <p>随机种子 ${esc(response.seed)} · 运行 ${esc(response.trials)} 次 · 未通过 ${esc(response.failures)} 次 · 缩减尝试 ${esc(response.shrink_trials)} 次</p>
+            <p>已保存以下代表记录，点击查看。</p>`+results.map(r=>`<button type="button" class="btn">${esc(r.name)} ${status(r.passed)}</button>`).join('');
+          all('#body button').forEach((el,i)=>el.onclick=()=>{show(results[i]);$('modal').close()});
+          $('runNow').hidden=true;
+          $('cancel').textContent='完成';
+        } else $('modal').close();
+      } catch (ex) {
+        $('error').textContent=ex.message;
+      } finally {
+        $('runNow').disabled=$('cancel').disabled=$('close').disabled=false;
+        $('runNow').textContent=caption;
+      }
+    };
+  }
+  $('modal').oncancel=e=>{if ($('cancel').disabled)e.preventDefault()};
+  $('cancel').onclick=$('close').onclick=()=>$('modal').close();
+  $('settings').onclick=()=>editor('edit');
+  $('execute').onclick=()=>editor('run');
+  $('record').onclick=()=>editor('import');
+  $('batch').onclick=()=>editor('explore');
+  async function init() {
+    state=window.OFFLINE_STATE || await api('/api/state');
+    $('mode').textContent=offline?'离线快照':'本地运行';
+    $('foot').textContent=`TowLab  /  ${state.version}  ·  ${offline?'离线回放':'本地仿真与记录分析'}`;
+    show(state.runs[0]);
+  }
+  init().catch(e=>{
+    $('fatal').hidden=false;
+    $('fatal').textContent='载入失败。请确认本地服务已启动或使用离线报告。'+e.message;
+    all('button').forEach(el=>el.disabled=true);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:,">
+  <title>TOWLAB · 机器人回归测试</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap navbar">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" fill="#103554" rx="9"/>
+        <path d="M5 22 16 5l3 5-8 12Z" fill="#51e0c3"/>
+        <path d="m15 22 6-9 6 9h-5l-1-2-1 2Z" fill="#fff"/>
+      </svg>
+      <b>TOWLAB</b><span>机器人回归测试</span>
+    </div>
+    <nav aria-label="工作区">
+      <button id="replay" aria-current="page">场景回放</button>
+      <button id="history">记录对比</button>
+      <button id="batch" class="live">批量验证</button>
+    </nav>
+    <div class="tools">
+      <span id="mode" class="mode">载入中</span>
+      <button class="btn live" id="record" data-icon="upload">导入记录</button>
+      <a class="btn live" id="offline" data-icon="download" href="/report.html" download="towlab.html">离线报告</a>
+      <button class="btn local" id="save" data-icon="download">导出记录</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="fatal" role="alert" hidden></div>
+  <section id="detail" hidden>
+    <div class="top">
+      <div class="identity">
+        <div class="kicker"><span id="source"></span><span id="version"></span><time id="date"></time></div>
+        <div class="headline">
+          <div class="switch">
+            <h1 id="name"></h1><span data-icon="down"></span>
+            <select id="runs" aria-label="切换运行记录"></select>
+          </div>
+          <span id="verdict"></span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="json" data-icon="file" title="导出本次运行 JSON">导出数据</button>
+        <button class="btn" id="settings" data-icon="sliders">场景参数</button>
+        <button class="btn primary live" id="execute" data-icon="plus">新建运行</button>
+      </div>
+    </div>
+    <div class="workspace">
+      <article class="card stage">
+        <div class="scene" id="scene">
+          <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="飞机和牵引车的轨迹俯视图"></svg>
+          <div class="mapTag">
+            <span class="markerDot"></span><b id="viewTitle">机坪俯视图</b>
+            <span class="separator"></span><span id="coords"></span>
+          </div>
+          <div class="mapTools" aria-label="视图工具">
+            <button data-icon="plus" id="zoomIn" aria-label="放大" title="放大"></button>
+            <button data-icon="minus" id="zoomOut" aria-label="缩小" title="缩小"></button>
+            <button data-icon="fit" id="fit" aria-label="适配视图" title="适配视图"></button>
+          </div>
+          <div class="legend">
+            <span><i class="trail"></i>已行驶</span><span><i class="ahead"></i>后续轨迹</span>
+            <span id="staticKey"><i class="fixed"></i>静态障碍</span><span id="dynamicKey"><i class="change"></i>新增障碍</span>
+          </div>
+          <span id="scale"></span>
+        </div>
+        <div class="controls">
+          <button id="play" aria-label="播放" title="播放 / 暂停（空格）"></button>
+          <button data-icon="prev" id="prev" aria-label="上一帧" title="上一帧（←）"></button>
+          <button data-icon="next" id="next" aria-label="下一帧" title="下一帧（→）"></button>
+          <span class="time"><b id="current"></b> / <span id="duration"></span></span>
+          <div class="timeline">
+            <input type="range" aria-label="回放时间（秒）" min="0" step="any" id="scrub">
+            <div id="ticks"></div>
+          </div>
+          <select id="rate" aria-label="回放速度">
+            <option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option>
+            <option value="4" selected>4×</option><option value="8">8×</option><option value="16">16×</option>
+          </select>
+        </div>
+        <div class="chart">
+          <div class="chartHead">
+            <b>运动曲线</b>
+            <div class="curves">
+              <button data-key="speed" aria-pressed="true">速度 <span>m/s</span></button>
+              <button data-key="clearance" aria-pressed="false">间距 <span>m</span></button>
+              <button data-key="joint" aria-pressed="false">夹角 <span>°</span></button>
+            </div>
+          </div>
+          <div id="plot"><svg role="img" aria-label="按时间绘制的遥测值，点击可跳转"></svg></div>
+        </div>
+      </article>
+      <aside>
+        <section class="card telemetry">
+          <div class="cardTitle"><h2>帧数据</h2><span id="frameId"></span></div>
+          <div class="meters">
+            <div><small>行驶速度</small><strong id="speed"></strong> m/s</div>
+            <div><small>障碍间距</small><strong id="clearance"></strong> m</div>
+            <div><small>牵引车航向</small><strong id="yaw"></strong> °</div>
+            <div><small>车机夹角</small><strong id="joint"></strong> °</div>
+          </div>
+          <dl class="summary">
+            <div><dt>总里程</dt><dd id="distance"></dd></div>
+            <div><dt>最小间距</dt><dd id="minimum"></dd></div>
+            <div><dt>重规划</dt><dd id="replans"></dd></div>
+          </dl>
+        </section>
+        <section class="card evidence">
+          <div class="tabs" role="group" aria-label="验证详情">
+            <button id="tabEvents" aria-pressed="true">关键事件 <span></span></button>
+            <button id="tabChecks" aria-pressed="false">断言结果 <span></span></button>
+          </div>
+          <div id="events"></div><div id="checks" hidden></div>
+          <div id="outcome"></div>
+        </section>
+      </aside>
+    </div>
+  </section>
+  <section id="compare" hidden>
+    <div class="top"><h1>记录对比</h1><button id="back" class="btn" data-icon="back">返回回放</button></div>
+    <section class="card comparison">
+      <div class="pair"><label>基准记录<select id="baseline"></select></label><label>对比记录<select id="candidate"></select></label></div>
+      <p id="mismatch" class="note"></p>
+      <div class="scroll"><table id="comparison"></table></div>
+    </section>
+    <section class="card allRuns">
+      <div class="cardTitle"><h2>近期运行记录</h2><span id="total"></span></div>
+      <div class="scroll"><table id="list"></table></div>
+    </section>
+  </section>
+  <footer><span id="foot"></span><span>俯视示意图 · 以测试数据和断言为准</span></footer>
+</main>
+<dialog id="modal" aria-labelledby="title">
+  <div class="modalTitle"><h2 id="title"></h2><button data-icon="close" aria-label="关闭" id="close"></button></div>
+  <form id="form">
+    <div id="body"></div>
+    <div class="modalFoot">
+      <output id="error" role="alert"></output>
+      <button type="button" id="cancel" class="btn">取消</button>
+      <button id="runNow" class="btn primary" type="submit">运行</button>
+    </div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
